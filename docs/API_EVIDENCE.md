@@ -64,5 +64,4 @@ Official Skylight support confirms JPEG, HEIC, and PNG support, album creation a
 - Keep flat JSON and JSON:API envelopes separate.
 - Add strongly typed operations only when request and response shapes are observed.
 - Retain a generic authenticated request path for lower-priority live namespaces with incomplete schemas.
-- Run account-backed integration tests only against explicitly configured test data.
-- Never interpret endpoint visibility as proof of Skylight Plus entitlement. Query `/plus_access`.
+- Query `/plus_access` for Skylight Plus entitlement. Endpoint visibility does not show it.
