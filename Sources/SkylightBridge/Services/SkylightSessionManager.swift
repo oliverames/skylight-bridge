@@ -71,22 +71,12 @@ actor SkylightSessionManager {
         try await credentials.string(for: Key.email)
     }
 
-    /// Removes every stored account secret. Both tokens are revoked with
-    /// Skylight on a best-effort basis — a revoke that fails (offline, token
-    /// already expired) must not leave the secrets behind, so deletion always
-    /// proceeds. Each stored secret is deleted independently and the first
-    /// failure surfaces at the end, so one locked-Keychain error cannot strand
-    /// the remaining secrets. The device fingerprint is kept — it identifies
-    /// this install, not the account, and reusing it keeps Skylight from
-    /// counting every sign-in as a new device.
     func signOut() async throws {
         if let fingerprint = try? await credentials.string(for: Key.deviceFingerprint),
            !fingerprint.isEmpty {
             let authenticator = SkylightOAuthAuthenticator(deviceFingerprint: fingerprint)
             let refreshToken = try? await credentials.string(for: Key.refreshToken)
             if let refreshToken, !refreshToken.isEmpty {
-                // Revoking the long-lived refresh token ends the server-side
-                // session family; the access token dies on its own shortly.
                 try? await authenticator.revoke(token: refreshToken)
             }
             let accessToken = try? await credentials.string(for: Key.accessToken)
@@ -193,10 +183,6 @@ actor SkylightSessionManager {
                 }
                 return candidate
             } catch {
-                // Only a rejected session justifies replaying the stored
-                // credentials through a full web login. Network timeouts, server
-                // errors, and decoding failures surface directly instead of
-                // silently minting new device sessions on every scheduled sync.
                 guard Self.isAuthenticationFailure(error) else { throw error }
             }
         }
@@ -219,9 +205,7 @@ actor SkylightSessionManager {
             refreshToken: token.refreshToken,
             tokenProvider: authenticator,
             persist: { [credentials] refreshed in
-                // The refresh token is written first: an interruption then
-                // leaves old-access + new-refresh, which still refreshes
-                // cleanly, instead of new-access plus a consumed refresh token.
+                // Refresh token first: an interruption leaves old-access + new-refresh, which still refreshes.
                 try await credentials.save(refreshed.refreshToken, for: Key.refreshToken)
                 try await credentials.save(refreshed.accessToken, for: Key.accessToken)
             }
@@ -251,8 +235,6 @@ actor SkylightSessionManager {
         return url
     }
 
-    /// True when a probe failed because the session itself was rejected. Only
-    /// these errors route into the credential-login fallback.
     nonisolated static func isAuthenticationFailure(_ error: any Error) -> Bool {
         if case let .httpStatus(code, _, _, _) = error as? SkylightAPIError {
             return code == 401 || code == 403
@@ -283,7 +265,7 @@ actor SkylightSessionManager {
     }
 
     private func persist(_ token: SkylightOAuthToken) async throws {
-        // Refresh token first; see the transport persist hook for why.
+        // Refresh token first.
         try await credentials.save(token.refreshToken, for: Key.refreshToken)
         try await credentials.save(token.accessToken, for: Key.accessToken)
     }

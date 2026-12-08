@@ -77,8 +77,6 @@ struct RecipeParserTests {
         let recipe = try RecipeParser.parse(note)
 
         #expect(recipe.servings == "8")
-        // "AllRecipes" is not a URL, so it stays in the description rather than
-        // polluting the Skylight url field.
         #expect(recipe.sourceURL == nil)
         #expect(recipe.description?.contains("Source: AllRecipes") == true)
         #expect(recipe.ingredients == ["1 ½ cups flour"])

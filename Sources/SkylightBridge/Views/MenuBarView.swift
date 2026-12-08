@@ -64,8 +64,6 @@ struct MenuBarView: View {
     }
 }
 
-/// The menu bar has one sync control. Its label describes what happens next
-/// rather than separating the command, mode, and last-run status into rows.
 private enum SyncControlState {
     case syncing
     case failed

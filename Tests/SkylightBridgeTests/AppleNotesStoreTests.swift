@@ -28,9 +28,6 @@ struct AppleNotesStoreTests {
             let firstUse = lines[(index + 1)...].first { candidate in
                 candidate.contains(variable)
             }
-            // Reading a property of an AppleScript list reference yields the
-            // reference, not the value. The dereference must therefore be the
-            // first use inside this exact loop, not merely present elsewhere.
             #expect(
                 firstUse?.trimmingCharacters(in: .whitespaces) == expected,
                 "Loop variable '\(variable)' is used before dereferencing"

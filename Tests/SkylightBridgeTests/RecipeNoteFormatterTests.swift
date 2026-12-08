@@ -60,8 +60,6 @@ struct RecipeNoteFormatterTests {
         #expect(draft.instructions.isEmpty)
         #expect(draft.sourceURL == "https://example.com/soup")
 
-        // Writing the note and parsing it back must not drift, or every pull
-        // would trigger a push on the next cycle.
         let parsed = try RecipeParser.parse(RecipeNoteFormatter.plaintext(for: draft))
         #expect(parsed == draft)
     }
@@ -132,7 +130,6 @@ struct RecipeNoteFormatterTests {
         #expect(body.contains("<div><b>Servings:</b> 6</div>"))
         #expect(body.contains("<h2>Ingredients</h2><ul><li>Shells</li></ul><div><br></div>"))
         #expect(body.contains("<h2>Instructions</h2><ol><li>Fill the shells.</li></ol>"))
-        // Bare URLs, because Notes strips anchor tags on update.
         #expect(body.contains("<div><b>Source:</b> https://example.com/tacos</div>"))
         #expect(!body.contains("<a href"))
     }

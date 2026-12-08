@@ -18,9 +18,7 @@ enum RecipeParser {
         guard lines.allSatisfy({ $0.count <= maximumFieldCharacters }) else {
             throw RecipeParserError.fieldTooLong
         }
-        // Apple Notes leaves object-replacement characters (U+FFFC) where
-        // inline attachments sit. Remove them before title detection as well
-        // as section parsing, so a leading image cannot become the title.
+        // Apple Notes leaves U+FFFC where inline attachments sit.
         lines = lines.map { $0.replacingOccurrences(of: "\u{FFFC}", with: "") }
         guard let titleIndex = lines.firstIndex(where: { !$0.trimmed.isEmpty }) else {
             throw RecipeParserError.emptyNote
@@ -97,9 +95,6 @@ private struct RecipeBuilder {
     ]
 
     mutating func consumeSummary(_ line: String) {
-        // A single note line can pack several labeled fields separated by
-        // bullets, e.g. "Source: AllRecipes • Servings: 8". Split only when
-        // every segment is a recognized field, so bulleted prose stays intact.
         if line.contains("•") {
             let segments = line
                 .split(separator: "•")
@@ -139,8 +134,6 @@ private struct RecipeBuilder {
                 .map { String($0).trimmed }
                 .filter { !$0.isEmpty }
         case "source", "source url", "url":
-            // Skylight's url field expects a real link; keep a plain source name
-            // (like "AllRecipes") in the description instead of the url field.
             if Self.looksLikeURL(field.value) {
                 sourceURL = field.value
             } else {

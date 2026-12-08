@@ -48,7 +48,6 @@ def validate_dsn(value):
 def resolve(reference):
     result = subprocess.run(["op", "read", reference], capture_output=True, text=True, check=False)
     if result.returncode:
-        # 1Password output can echo values; never show it.
         raise ValueError("1Password could not resolve the reference")
     return validate_dsn(result.stdout.strip())
 

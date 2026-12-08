@@ -46,8 +46,6 @@ struct PhotoMapping: Identifiable, Codable, Sendable, Hashable {
     var sourceCollectionID: String?
     var sourceCollectionTitle: String?
     var selectedAssetIDs: Set<String> = []
-    /// Locally generated titles make the selected-photo list recognizable
-    /// without changing anything in the person's Apple Photos library.
     var selectedPhotoNames: [String: String] = [:]
     var destinationAlbumID: String?
     var destinationAlbumTitle = "Apple Photos"
@@ -74,8 +72,6 @@ extension PhotoMapping {
         case enabled
     }
 
-    // Configurations from before selected-photo names existed must continue to
-    // load instead of being replaced with an empty configuration.
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         id = try container.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
@@ -203,7 +199,6 @@ struct NotesSelection: Identifiable, Codable, Sendable, Hashable {
         self.kind = kind
     }
 
-    // Configurations written by 1.0 have no direction or conflict keys.
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         id = try container.decode(UUID.self, forKey: .id)
@@ -243,13 +238,7 @@ struct SkylightAccountConfiguration: Codable, Sendable, Hashable {
 struct AppConfiguration: Codable, Sendable, Hashable {
     var account = SkylightAccountConfiguration()
     var photoMappings: [PhotoMapping] = []
-    /// Mapping records removed on this Mac must not be re-created by an older
-    /// CloudKit record. The shared package has no mapping tombstone yet, so the
-    /// local configuration keeps a durable suppression set.
     var retiredPhotoMappingIDs: Set<UUID> = []
-    /// CloudKit has no mapping-delete API. Keep the portable source record
-    /// until a disabled replacement is confirmed in iCloud, so an offline
-    /// deletion is retried after relaunch instead of remaining active elsewhere.
     var pendingPhotoMappingRetirements: [PhotoMapping] = []
     var pendingSharedPhotoChanges = PendingSharedPhotoChanges()
     var sharedPreferences: SharedPreferences?
@@ -261,15 +250,8 @@ struct AppConfiguration: Codable, Sendable, Hashable {
     var choreMappings: [ChoreMapping] = []
     var recipeSelection = NotesSelection(kind: .recipes)
     var mealSelection = NotesSelection(kind: .meals)
-    /// Fixed category choices are frame-scoped. The active selections above
-    /// remain the UI's current values, while these dictionaries restore each
-    /// frame's choice when the user returns to it.
     var recipeDestinationCategoryIDsByFrame: [String: String] = [:]
     var mealDestinationCategoryIDsByFrame: [String: String] = [:]
-    /// Explicit destination choices are configuration, not sync history. IDs
-    /// are stored by mapping and frame so a disabled or dry-run edit survives
-    /// frame changes. Intent IDs distinguish a deliberate "New" choice from
-    /// an identifier cleared only because the selected frame changed.
     var photoDestinationAlbumIDsByFrame: [String: String] = [:]
     var reminderDestinationListIDsByFrame: [String: String] = [:]
     var photoDestinationIntentIDsByFrame: [String: UUID] = [:]
@@ -277,17 +259,13 @@ struct AppConfiguration: Codable, Sendable, Hashable {
     var syncIntervalMinutes = 15
     var dryRun = true
     var launchAtLogin = false
-    // Absent in configuration files written before the Dock preference existed.
     var hideDockIcon = false
 
     static let empty = AppConfiguration()
 
     init() {}
 
-    // Synthesized Codable requires every key regardless of property defaults.
-    // Decode each field as optional so configurations written by older builds
-    // keep loading (and are not silently replaced with .empty) after new
-    // fields are added.
+    // Synthesized Codable requires every key; decode optionally so files from older builds load.
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         account = try container.decodeIfPresent(

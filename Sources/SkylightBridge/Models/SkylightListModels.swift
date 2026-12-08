@@ -163,6 +163,4 @@ struct SkylightGroceryOrderRequest: Codable, Equatable, Sendable {
 }
 
 struct SkylightGroceryOrderResponse: Codable, Equatable, Sendable {
-    // The redirect_url payload is surfaced by the endpoint wrapper in
-    // Diagnostics but the bridge itself never follows it.
 }

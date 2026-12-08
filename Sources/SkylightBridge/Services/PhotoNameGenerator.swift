@@ -3,9 +3,6 @@ import Foundation
 import FoundationModels
 import ImageIO
 
-/// Produces short, local display titles for hand-picked Photos assets.
-/// The model receives only the image the person just selected and runs entirely
-/// on device. No title is written back to Apple Photos.
 enum PhotoNameGenerator {
     @available(macOS 27.0, *)
     static func name(for imageData: Data) async -> String? {

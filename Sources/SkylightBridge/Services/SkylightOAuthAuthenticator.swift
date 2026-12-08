@@ -264,9 +264,6 @@ actor SkylightOAuthAuthenticator: SkylightOAuthTokenProvider {
 
     private nonisolated static func defaultTransport() -> any SkylightTransport {
         let configuration = URLSessionConfiguration.ephemeral
-        // Keep URLSession's isolated cookie store enabled. The manual jar is
-        // retained for injectable transports and tests, while URLSession
-        // handles domain, path, and rotated session cookies in live OAuth.
         configuration.httpShouldSetCookies = true
         let session = URLSession(
             configuration: configuration,

@@ -34,21 +34,14 @@ enum AppleNotesAuthorizationStatus: Sendable {
     case granted
     case denied
     case notDetermined
-    /// The permission could not be checked, e.g. because Notes is not running.
     case unknown
 }
 
 actor AppleNotesStore {
-    /// Queries the Automation (Apple Events) permission for Notes without
-    /// prompting. Returns `.unknown` when Notes is not running, because the
-    /// permission check needs a live target process to resolve against.
     nonisolated static func authorizationStatus() -> AppleNotesAuthorizationStatus {
         authorizationStatus(askUserIfNeeded: false)
     }
 
-    /// Explicitly asks macOS for Apple Events consent. Sending an AppleScript
-    /// and relying on the destination app to prompt indirectly is denied by
-    /// Tahoe's TCC prompt policy, so the user-facing button calls this first.
     func requestAccess() throws {
         switch Self.authorizationStatus(askUserIfNeeded: true) {
         case .granted:
@@ -182,8 +175,6 @@ actor AppleNotesStore {
         )
     }
 
-    /// Creates a note in the folder and returns its identifier. The body is
-    /// Notes-flavored HTML; Notes derives the note title from the first line.
     func createNote(inFolderID folderID: String, bodyHTML: String) throws -> String {
         let descriptor = try execute(
             Self.noteSelectionHandlers
@@ -230,8 +221,6 @@ actor AppleNotesStore {
         )
     }
 
-    /// Moves a note to the Recently Deleted folder. Notes keeps trashed notes
-    /// recoverable for 30 days, so this never destroys content outright.
     func trashNote(withID noteID: String, inFolderID folderID: String) throws {
         _ = try execute(
             Self.noteSelectionHandlers

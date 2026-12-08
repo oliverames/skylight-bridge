@@ -193,9 +193,6 @@ final class AppleRemindersStore {
         )
     }
 
-    /// Compensates only a list created moments earlier by the mapping editor
-    /// when its local configuration write fails. No reminder can be added
-    /// between the synchronous create and rollback calls.
     func deleteNewlyCreatedList(withID listID: String) throws {
         try requireFullAccess()
         guard let calendar = eventStore.calendar(withIdentifier: listID),
@@ -210,9 +207,6 @@ final class AppleRemindersStore {
         }
     }
 
-    /// Removes an auto-created chore list, but only when it holds no reminders,
-    /// so a list the user has repurposed is never deleted out from under them.
-    /// Returns whether the list was actually removed.
     @discardableResult
     func deleteListIfEmpty(withID listID: String) async throws -> Bool {
         try requireFullAccess()
@@ -601,8 +595,7 @@ final class AppleRemindersStore {
         let recurrenceUnsupported: Bool
         let recurrenceRules = reminder.recurrenceRules ?? []
         if recurrenceRules.count > 1 {
-            // Skylight accepts one recurrence rule. Combining EventKit rules
-            // would silently narrow the user's schedule to the first rule.
+            // Skylight accepts one recurrence rule.
             parsedRecurrence = nil
             recurrenceUnsupported = true
         } else if let first = recurrenceRules.first {

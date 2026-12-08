@@ -136,9 +136,6 @@ private struct PhotoMappingEditor: View {
     @State private var photoNameGenerationAssetIDs: Set<String> = []
     @State private var savedMappingID: UUID?
     @State private var selectedAssetToRemove: String?
-    /// Display order, held rather than derived. Sorting through the name
-    /// dictionary inside `body` re-ran on every state change, so each generated
-    /// name re-sorted the whole selection.
     @State private var displayOrder: [String] = []
     @State private var namingProgress: (completed: Int, total: Int)?
     @State private var saveError: String?
@@ -324,9 +321,7 @@ private struct PhotoMappingEditor: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
             if !draft.selectedAssetIDs.isEmpty {
-                // A Form builds every row it is given. A large selection made
-                // the sheet crawl, so the rows scroll in their own lazy stack
-                // and only the visible ones are built.
+                // A Form builds every row it is given; the lazy stack builds only the visible ones.
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 6) {
                         ForEach(displayOrder, id: \.self) { assetID in
@@ -426,8 +421,6 @@ private struct PhotoMappingEditor: View {
         }
     }
 
-    /// Rebuilds the display order. Called when the selection changes and when a
-    /// batch of names finishes, never from `body`.
     private func refreshDisplayOrder() {
         displayOrder = draft.selectedAssetIDs.sorted {
             photoTitle(for: $0).localizedStandardCompare(photoTitle(for: $1)) == .orderedAscending
@@ -462,9 +455,6 @@ private struct PhotoMappingEditor: View {
         }
     }
 
-    /// Names run one at a time because the on-device model is a single shared
-    /// resource, but the results are applied in batches. Writing each name
-    /// straight into the draft re-rendered the whole editor once per photo.
     @available(macOS 27.0, *)
     private func generatePhotoNames(for selectedPhotos: [(assetID: String, item: PhotosPickerItem)]) async {
         let batchSize = 10

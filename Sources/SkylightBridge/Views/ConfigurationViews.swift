@@ -1,10 +1,6 @@
 import AppKit
 import SwiftUI
 
-/// Account, Sync, and Diagnostics live directly in the main window's sidebar so
-/// that sign-in and every setting are reachable without a separate Settings
-/// pane. Skylight Bridge is a menu-bar-first app, so one window holds it all.
-
 struct AccountView: View {
     @Bindable var store: AppStore
     @State private var email = ""
@@ -157,8 +153,6 @@ struct AccountView: View {
                 Text(detail)
                     .foregroundStyle(.primary)
                 if isBlocked {
-                    // macOS never re-prompts after a denial; the only path back
-                    // is System Settings.
                     Button("Open System Settings…") {
                         openPrivacyPane(privacyPane)
                     }
@@ -230,9 +224,6 @@ struct SyncSettingsView: View {
         .groupedPageLayout()
         .scrollEdgeEffectStyle(.soft, for: .top)
         .navigationTitle("Sync")
-        // Mapping toggles elsewhere autosave, so these settings do too; a Save
-        // button here silently lost changes on quit and made "Hide Dock icon"
-        // appear broken until pressed.
         .onChange(of: store.configuration.launchAtLogin) { store.saveConfiguration() }
         .onChange(of: store.configuration.hideDockIcon) { store.saveConfiguration() }
     }
@@ -315,10 +306,6 @@ struct DiagnosticsView: View {
     }
 }
 
-/// Shown when macOS is suppressing privacy prompts because a boot argument
-/// disables Apple Mobile File Integrity. The app never edits the privacy
-/// database itself; it explains the condition and hands the user the exact
-/// Terminal commands to run, plus a shortcut to the System Settings pane.
 private struct BlockedPromptFix: View {
     let warning: String
     @State private var scriptURL: URL?
@@ -361,10 +348,6 @@ private struct BlockedPromptFix: View {
         }
     }
 
-    /// Writes the script to disk, reveals it so the user can read it first, and
-    /// copies the one-line command that runs it. Copying the script body itself
-    /// did not work: zsh treats the `!` in its shebang as a history event and
-    /// rejects the paste.
     private func saveScript() {
         do {
             let url = try SystemSecurityDiagnostics.writePermissionGrantScript()

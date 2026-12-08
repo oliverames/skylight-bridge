@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// Contextual thank-you sheet shown after the bridge has synchronized a
-/// milestone number of changes. Eligibility lives in SupportPromptPolicy.
 struct DonationPromptView: View {
     static let donationURL = URL(string: "https://buymeacoffee.com/oliverames")!
 

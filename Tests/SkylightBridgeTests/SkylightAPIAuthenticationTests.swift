@@ -51,7 +51,6 @@ struct SkylightAPIAuthenticationTests {
                 _ = try SkylightSessionManager.validatedBaseURL(value)
                 Issue.record("Expected invalid API base URL to be rejected: \(value)")
             } catch is SkylightSessionManagerError {
-                // Expected.
             }
         }
     }
@@ -341,7 +340,6 @@ struct SkylightAPIAuthenticationTests {
             _ = try await transport.data(for: request)
             Issue.record("Expected token persistence to fail")
         } catch SkylightAuthenticationTestError.persistenceFailed {
-            // Expected. The actor must still retain the rotated pair.
         }
         let result = try await transport.data(for: request)
         let requests = await base.requests
@@ -380,8 +378,6 @@ struct SkylightAPIAuthenticationTests {
         )
         let client = SkylightAPIClient(accessToken: "", transport: transport)
 
-        // Both requests lose their session before either refresh completes;
-        // the slow provider guarantees the two 401s overlap in the window.
         async let first = client.listFrames()
         async let second = client.listFrames()
         _ = try await [first, second]
@@ -553,8 +549,6 @@ private actor SkylightStubTokenProvider: SkylightOAuthTokenProvider {
     }
 }
 
-/// A token provider that stalls briefly, so overlapping requests can be
-/// relied on to reach their 401 handling while a rotation is still in flight.
 private actor SkylightSlowTokenProvider: SkylightOAuthTokenProvider {
     let token: SkylightOAuthToken
     private(set) var receivedRefreshTokens: [String] = []

@@ -10,15 +10,7 @@ struct PhotoSyncRecord: Identifiable, Codable, Sendable, Hashable {
     var skylightMessageID: String
     var skylightAlbumIDs: Set<String>
     var lastSyncedAt: Date
-    /// Captions are a Skylight-only photo field. Retaining the last value lets
-    /// a selected-photo name update its existing remote message without an
-    /// unnecessary re-upload.
     var lastSyncedCaption: String?
-    /// Identifies the Apple asset revision and the render settings that
-    /// produced `renderedHash`. When it still matches, the photo cannot have
-    /// changed, so a sync skips the expensive render and JPEG encode instead of
-    /// redoing them only to compare hashes. Absent in state written before
-    /// this field existed, which simply means the first run re-renders once.
     var sourceFingerprint: String?
 
     init(
@@ -45,9 +37,7 @@ struct PhotoSyncRecord: Identifiable, Codable, Sendable, Hashable {
         self.sourceFingerprint = sourceFingerprint
     }
 
-    // Persisted struct: synthesized decoding throws on any missing key, so a
-    // field added in a future version would make older state files unreadable.
-    // Identity fields stay strict; everything else falls back per field.
+    // Synthesized decoding throws on a missing key; decode per field so older state files stay readable.
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         mappingID = try container.decode(UUID.self, forKey: .mappingID)
@@ -63,10 +53,6 @@ struct PhotoSyncRecord: Identifiable, Codable, Sendable, Hashable {
     }
 }
 
-/// Durable cleanup work left behind when one Apple asset starts pointing at a
-/// different Skylight message. The replacement record and this intent are
-/// checkpointed together, so a transient remote failure cannot orphan the old
-/// message after its only live identity has been replaced.
 struct PendingPhotoCleanup: Identifiable, Codable, Sendable, Hashable {
     var id: String {
         "\(mappingID.uuidString):\(frameID):\(appleAssetID):\(skylightMessageID)"
@@ -85,22 +71,14 @@ struct ReminderSyncRecord: Identifiable, Codable, Sendable, Hashable {
     var frameID = ""
     var skylightListID = ""
     var appleReminderID: String
-    // The Apple reminder ID that the user selected. This remains stable when
-    // Skylight-to-Apple sync must recreate a deleted reminder with a new ID.
     var selectionSourceReminderID: String?
     var appleExternalID: String?
     var skylightItemID: String
     var lastAppleModifiedAt: Date
     var lastSkylightModifiedAt: Date
     var contentFingerprint: String
-    // Last-synced field values for field-level two-way merge; absent in state
-    // files written before merge support.
     var lastSyncedTitle: String?
     var lastSyncedCompleted: Bool?
-    // Set when Skylight deleted a recurring item and the policy spared the
-    // Apple reminder. The suppressed link plans no further actions (so the
-    // deletion is not resurrected as a create), and clears when the Apple
-    // reminder is edited afterwards.
     var remoteSuppressedAt: Date?
 
     init(
@@ -133,8 +111,6 @@ struct ReminderSyncRecord: Identifiable, Codable, Sendable, Hashable {
         self.remoteSuppressedAt = remoteSuppressedAt
     }
 
-    // Persisted struct: decode per field so future additions never strand old
-    // state files (see PhotoSyncRecord).
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         mappingID = try container.decode(UUID.self, forKey: .mappingID)
@@ -156,9 +132,6 @@ struct ReminderSyncRecord: Identifiable, Codable, Sendable, Hashable {
     }
 }
 
-/// Baselines for the portable list-name field. Apple and Skylight do not
-/// expose mutable-list timestamps, so each side keeps its own last-seen title
-/// and the coordinator can determine which side changed on the next sync.
 struct ReminderListSyncRecord: Identifiable, Codable, Sendable, Hashable {
     var id: String { "\(mappingID.uuidString):\(appleListID):\(skylightListID)" }
     let mappingID: UUID
@@ -290,9 +263,6 @@ struct ChoreSyncRecord: Identifiable, Codable, Sendable, Hashable {
 }
 
 struct NoteSyncRecord: Identifiable, Codable, Sendable, Hashable {
-    // Frame-scoped: the same note synced to two frames of one account is two
-    // independent records, so switching frames never orphans or duplicates
-    // pushed recipes and meals.
     var id: String { "\(kind.rawValue):\(frameID):\(appleNoteID)" }
     let kind: NotesContentKind
     var frameID = ""
@@ -300,12 +270,8 @@ struct NoteSyncRecord: Identifiable, Codable, Sendable, Hashable {
     var contentHash: String
     var skylightID: String
     var lastSyncedAt: Date
-    // Two-way recipe fields; absent in state files written by 1.0.
     var lastAppleModifiedAt: Date?
     var lastSkylightUpdatedAt: String?
-    // Category and title emoji the on-device classifier chose while the
-    // mapping is set to Automatic; nil means not classified yet. The emoji is
-    // cached so note-driven pushes re-apply it without re-running the model.
     var autoCategoryID: String?
     var autoEmoji: String?
 
@@ -333,8 +299,6 @@ struct NoteSyncRecord: Identifiable, Codable, Sendable, Hashable {
         self.autoEmoji = autoEmoji
     }
 
-    // Persisted struct: decode per field so future additions never strand old
-    // state files (see PhotoSyncRecord).
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         kind = try container.decode(NotesContentKind.self, forKey: .kind)
@@ -350,9 +314,6 @@ struct NoteSyncRecord: Identifiable, Codable, Sendable, Hashable {
     }
 }
 
-/// A Skylight album that the bridge created for a mapping. Only bridge-created
-/// albums are recorded, so mapping deletion never removes an album the user
-/// pointed the mapping at.
 struct PhotoAlbumRecord: Identifiable, Codable, Sendable, Hashable {
     var id: String { "\(mappingID.uuidString):\(frameID):\(albumID)" }
     let mappingID: UUID
@@ -365,8 +326,6 @@ struct PhotoAlbumRecord: Identifiable, Codable, Sendable, Hashable {
         self.albumID = albumID
     }
 
-    // Persisted struct: decode per field so future additions never strand old
-    // state files (see PhotoSyncRecord).
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         mappingID = try container.decode(UUID.self, forKey: .mappingID)
@@ -375,9 +334,6 @@ struct PhotoAlbumRecord: Identifiable, Codable, Sendable, Hashable {
     }
 }
 
-/// The destination a mapping most recently used on one frame. This differs
-/// from `PhotoAlbumRecord`, which records cleanup ownership and can retain old
-/// bridge-created albums after the mapping moves elsewhere.
 struct PhotoDestinationSyncRecord: Identifiable, Codable, Sendable, Hashable {
     var id: String { "\(mappingID.uuidString):\(frameID)" }
     let mappingID: UUID
@@ -412,18 +368,12 @@ struct SyncState: Codable, Sendable {
     var reminderLists: [ReminderListSyncRecord] = []
     var chores: [ChoreSyncRecord] = []
     var notes: [NoteSyncRecord] = []
-    // Absent in state files written before album tracking existed.
     var photoAlbums: [PhotoAlbumRecord] = []
-    // Absent before frame-specific destination recovery existed.
     var photoDestinations: [PhotoDestinationSyncRecord] = []
-    // Frames whose recipe records have had wrongly cached fallback categories
-    // cleared (one-time repair; see syncRecipes). Absent before 1.4.1.
     var recipeFallbackCacheClearedFrameIDs: Set<String> = []
 
     init() {}
 
-    // Synthesized Codable requires every key regardless of property defaults,
-    // so decode each section as optional to keep older state files loadable.
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         photos = try container.decodeIfPresent([PhotoSyncRecord].self, forKey: .photos) ?? []

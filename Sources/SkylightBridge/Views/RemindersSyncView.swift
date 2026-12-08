@@ -378,8 +378,6 @@ private struct ReminderMappingEditor: View {
                     if newAppleListName.isEmpty {
                         newAppleListName = draft.destinationListTitle
                     }
-                    // Adopting a Skylight list into a fresh Apple list only makes
-                    // sense when items flow back, so default to two-way.
                     if draft.direction == .appleToSkylight {
                         draft.direction = .twoWay
                     }
@@ -437,8 +435,6 @@ private struct ReminderMappingEditor: View {
         }
         if !onSave(mapping, destinationSelectionChanged) {
             if let createdListID, !discardNewAppleList(createdListID) {
-                // The compensation failed, so keep the surviving list selected.
-                // A retry must not create another list with the same name.
                 draft = mapping
                 appleChoice = .existing(createdListID)
                 loadedReminders = []

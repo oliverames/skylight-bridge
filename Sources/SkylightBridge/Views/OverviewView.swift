@@ -75,14 +75,6 @@ struct OverviewView: View {
                     detail: recipesDetail,
                     destination: .recipes
                 )
-                // Temporarily hide the unfinished Meals workflow from the overview.
-                // sourceRow(
-                //     title: "Meals",
-                //     systemImage: "fork.knife",
-                //     value: notesSelectionValue(store.configuration.mealSelection),
-                //     detail: "Dated meal lines from a Notes folder. Push only.",
-                //     destination: .meals
-                // )
             } header: {
                 SectionHeader(
                     title: "Sources",
@@ -113,8 +105,6 @@ struct OverviewView: View {
                     .foregroundStyle(.secondary)
             }
             Spacer(minLength: 12)
-            // Same conditions as the toolbar's Sync button, so the two never
-            // disagree about whether a sync can run.
             Button(syncButtonTitle) {
                 Task { await store.syncNow() }
             }

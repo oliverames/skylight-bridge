@@ -49,15 +49,11 @@ struct ReminderSyncPlannerTests {
             conflictPolicy: .newestWins
         )
 
-        // Neither a delete of the spared Apple reminder nor a re-create of
-        // the deleted Skylight item may be planned.
         #expect(actions.isEmpty)
     }
 
     @Test("A sub-millisecond baseline drift plans no update")
-    func toleratesLossyBaselineRoundtrip() {        // The sealed state file stores dates as Unix seconds; the 1970↔2001
-        // epoch conversion can decode a baseline fractionally below the live
-        // EventKit date it was copied from. That drift must not read as an edit.
+    func toleratesLossyBaselineRoundtrip() {
         let liveDate = Date(timeIntervalSinceReferenceDate: 805_000_000.123456789)
         let roundtripped = Date(timeIntervalSince1970: liveDate.timeIntervalSince1970)
             .addingTimeInterval(-0.0005)
@@ -219,9 +215,6 @@ struct ReminderSyncPlannerTests {
 
         let pairs = ReminderSyncPlanner.adoptionPairs(apple: apple, skylight: skylight, links: [])
 
-        // The pending "Milk" items pair up case- and whitespace-insensitively.
-        // The completed Milk and the unmatched Bread stay unpaired, as does the
-        // leftover Skylight duplicate.
         #expect(pairs == [ReminderAdoptionPair(appleID: "a1", skylightID: "s1")])
     }
 
@@ -258,8 +251,6 @@ struct ReminderSyncPlannerTests {
 
     @Test("Disjoint field edits merge instead of clobbering")
     func mergesDisjointFieldEdits() {
-        // Apple flipped completion; Skylight renamed the item. Newest-wins would
-        // discard one edit, but the two changes touch different fields.
         let apple = ReminderSnapshot(
             id: "apple-1",
             title: "Buy milk",
@@ -336,8 +327,6 @@ struct ReminderSyncPlannerTests {
             conflictPolicy: .skylightWins
         )
 
-        // Both renamed the same field, so the whole record resolves by policy and
-        // collapses onto the winning side's one-way update.
         #expect(appleWins == [.updateRemote(appleID: "apple-1", remoteID: "remote-1")])
         #expect(skylightWins == [.updateApple(appleID: "apple-1", remoteID: "remote-1")])
     }

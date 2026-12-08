@@ -1,34 +1,17 @@
 import Foundation
 
-/// Renders recipe drafts into the exact note shape `RecipeParser` reads back,
-/// and decodes Skylight recipe attributes into normalized drafts.
-///
-/// The round trip must stay stable: a recipe pulled from Skylight becomes a
-/// note whose next parse produces an equal draft, so the following push cycle
-/// plans no changes.
 enum RecipeNoteFormatter {
     static func plaintext(for draft: RecipeDraft) -> String {
         let blocks = [[draft.title]] + contentBlocks(for: draft, includeSource: true)
         return blocks.map { $0.joined(separator: "\n") }.joined(separator: "\n\n")
     }
 
-    /// The Skylight `description` payload for a draft. The title travels in the
-    /// recipe summary and the source URL in the url field, so both are omitted.
     static func skylightDescription(for draft: RecipeDraft) -> String? {
         let blocks = contentBlocks(for: draft, includeSource: false)
         guard !blocks.isEmpty else { return nil }
         return blocks.map { $0.joined(separator: "\n") }.joined(separator: "\n\n")
     }
 
-    /// Notes-flavored HTML for `createNote`/`updateNote`. Notes shows the first
-    /// line as the note title.
-    ///
-    /// Formatted bodies follow the household Apple Notes conventions: an `<h1>`
-    /// title, `<h2>` section headings flowing straight into native `<ul>`/`<ol>`
-    /// lists, a `<div><br></div>` spacer after every closed list and between
-    /// sections, and bare URLs because Notes strips anchor tags on update. The
-    /// plain variant writes one `<div>` per line for users who prefer unstyled
-    /// notes.
     static func bodyHTML(for draft: RecipeDraft, formatted: Bool) -> String {
         formatted ? formattedBodyHTML(for: draft) : plainBodyHTML(for: draft)
     }
@@ -95,14 +78,7 @@ enum RecipeNoteFormatter {
         "<div><b>\(key):</b> \(escapedHTML(value))</div>"
     }
 
-    /// Decodes Skylight recipe attributes into a normalized draft. Bridge-written
-    /// descriptions parse back into their structured fields; freeform descriptions
-    /// from the Skylight app stay as description text with the structured
-    /// ingredient list merged in.
     static func draft(from attributes: SkylightRecipeAttributes) throws -> RecipeDraft {
-        // A Skylight-authored summary is a single line by convention; collapse
-        // any embedded newline so it cannot masquerade as the note's title
-        // line or push the real title into a metadata field during parsing.
         let title = (attributes.summary ?? "")
             .replacingOccurrences(of: "\r\n", with: " ")
             .replacingOccurrences(of: "\r", with: " ")

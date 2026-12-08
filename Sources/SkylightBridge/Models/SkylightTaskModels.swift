@@ -4,10 +4,6 @@ enum SkylightChoreStatus: String, Codable, Equatable, Sendable {
     case skipped
 }
 
-/// Decodes string-keyed enums leniently: a server-added value decodes as nil
-/// ("no information") instead of failing the whole collection response, per
-/// the compatibility policy in docs/API_EVIDENCE.md. Request-side structs keep
-/// the strict enums so the bridge never sends an unknown value.
 enum TolerantDecoding {
     static func enumValue<E: RawRepresentable, K: CodingKey>(
         _ type: E.Type,
@@ -117,10 +113,6 @@ struct SkylightChoreAttributes: Codable, Equatable, Sendable {
     }
 }
 
-/// `/chores/all` is grouped by task kind and time bucket rather than using the
-/// normal top-level JSON:API collection envelope. Each leaf is a regular
-/// collection response. Keep the dictionary keys open so a server-added bucket
-/// does not break decoding.
 struct SkylightAllChoresResponse: Codable, Equatable, Sendable {
     let chores: [String: SkylightCollectionResponse<SkylightChoreAttributes>]
     let routines: [String: SkylightCollectionResponse<SkylightChoreAttributes>]

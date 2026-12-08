@@ -6,10 +6,6 @@ struct ReminderAdoptionPair: Equatable, Sendable {
 }
 
 enum ReminderSyncPlanner {
-    /// Pairs unlinked Apple reminders with unlinked Skylight items whose title and
-    /// completion state match, so syncing into an existing list links equal items
-    /// instead of duplicating them. Pairing is deterministic: both sides are
-    /// consumed in identifier order.
     static func adoptionPairs(
         apple: [ReminderSnapshot],
         skylight: [SkylightListItemSnapshot],
@@ -46,14 +42,6 @@ enum ReminderSyncPlanner {
        "\(title.trimmed.lowercased())\u{0}\(isCompleted)"
    }
 
-    /// A secondary adoption pass that pairs remaining unlinked items by title
-    /// alone, ignoring completion state. This catches the common
-    /// disconnect/reconnect case where one side toggled a reminder's
-    /// completion while the mapping was inactive, so the title still matches
-    /// but the completion state diverged. Without this pass, both items would
-    /// be treated as new unlinked items and duplicated on the other side.
-    /// Pairing is deterministic by identifier order, and each side's items
-    /// already consumed by the primary pass are excluded.
     static func titleOnlyAdoptionPairs(
         apple: [ReminderSnapshot],
         skylight: [SkylightListItemSnapshot],
@@ -102,9 +90,6 @@ enum ReminderSyncPlanner {
         let linkedAppleIDs = Set(links.map(\.appleID))
         let linkedSkylightIDs = Set(links.map(\.skylightID))
 
-        // Remote-suppressed links (Skylight deleted a recurring item and the
-        // Apple side was spared) plan no actions of their own. They still
-        // count as linked above, so neither side re-creates the item.
         var actions = linkedActions(
             links: links.filter { $0.remoteSuppressedAt == nil },
             appleByID: appleByID,
@@ -222,12 +207,6 @@ enum ReminderSyncPlanner {
         }
     }
 
-    /// When a linked reminder changed on both sides, merge the two portable
-    /// fields (title and completion) independently against the last-synced
-    /// baseline. A field only counts as a conflict when both sides changed that
-    /// same field, in which case the conflict policy decides that one field. If
-    /// the merged result already matches one side, reuse the plain one-way
-    /// update; otherwise write the merged value to both sides.
     private static func bothChangedAction(
         apple: ReminderSnapshot,
         skylight: SkylightListItemSnapshot,
@@ -236,7 +215,6 @@ enum ReminderSyncPlanner {
     ) -> ReminderSyncAction? {
         guard let baselineTitle = link.baselineTitle,
               let baselineCompleted = link.baselineCompleted else {
-            // No field baseline (legacy record): fall back to whole-record policy.
             return wholeRecordWinner(apple: apple, skylight: skylight, conflictPolicy: conflictPolicy)
         }
 
@@ -291,7 +269,6 @@ enum ReminderSyncPlanner {
         case (false, true):
             return skylight
         case (true, true):
-            // Both sides changed this same field: a true conflict.
             switch conflictPolicy {
             case .appleWins:
                 return apple
@@ -323,11 +300,7 @@ enum ReminderSyncPlanner {
 }
 
 extension Date {
-    /// Change detection against persisted sync baselines. The sealed state file
-    /// stores dates as Unix seconds, and the 1970↔2001 epoch conversion loses
-    /// sub-microsecond bits, so a decoded baseline can land fractionally below
-    /// the live EventKit date it was copied from. A strict `>` then reports a
-    /// phantom edit on every sync. No real edit is under a millisecond newer.
+    // The 1970↔2001 epoch conversion loses sub-microsecond bits, so a strict `>` reports phantom edits.
     func isMeaningfullyAfter(_ other: Date) -> Bool {
         timeIntervalSince(other) > 0.001
     }

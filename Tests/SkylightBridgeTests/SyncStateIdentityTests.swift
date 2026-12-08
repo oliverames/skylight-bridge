@@ -191,11 +191,6 @@ struct SyncStateIdentityTests {
             sharedPreferencesStore: preferences
         )
 
-        // A connection is settling, so the publish must wait before it applies
-        // anything. It must not take the Cloud operation gate to do that
-        // waiting: holding the gate while blocked on isConnecting strands every
-        // other Cloud operation, and a teardown that sets isSyncing and then
-        // wants the gate can never make progress.
         store.isConnecting = true
 
         let publish = Task { await store.publishSharediCloudState() }

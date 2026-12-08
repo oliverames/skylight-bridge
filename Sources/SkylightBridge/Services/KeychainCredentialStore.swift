@@ -18,8 +18,6 @@ enum KeychainCredentialStoreError: Error, LocalizedError, Sendable {
     }
 }
 
-/// Storage for account secrets, exposed as a protocol so session behavior
-/// such as sign-out can be tested without touching the Keychain.
 protocol CredentialStoring: Actor {
     func save(_ value: String, for account: String) throws
     func string(for account: String) throws -> String?

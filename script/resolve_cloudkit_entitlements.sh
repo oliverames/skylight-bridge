@@ -63,9 +63,6 @@ set_string_entitlement() {
   /usr/libexec/PlistBuddy -c "Add :$key string $value" "$OUTPUT_ENTITLEMENTS"
 }
 
-# Xcode adds these profile-backed entitlements during normal macOS signing.
-# The release scripts sign manually, so they must carry the app identity that
-# CloudKit uses to associate the container with this process.
 set_string_entitlement "com.apple.application-identifier" "$application_identifier"
 set_string_entitlement "com.apple.developer.team-identifier" "$team_identifier"
 set_string_entitlement "com.apple.developer.icloud-container-environment" "$cloudkit_environment"

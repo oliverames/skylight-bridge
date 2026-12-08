@@ -11,9 +11,7 @@ actor SkylightAuthenticatedTransport: SkylightTransport {
     private let sleep: SkylightRetrySleeper
     private var accessToken: String
     private var refreshToken: String
-    // One in-flight refresh shared by every concurrent 401. Skylight rotates
-    // refresh tokens, so two requests replaying the same pre-rotation token
-    // would race: the loser's grant fails and can invalidate the session.
+    // Skylight rotates refresh tokens, so concurrent 401s share one in-flight refresh.
     private var refreshTask: Task<Void, Error>?
 
     init(
@@ -40,8 +38,7 @@ actor SkylightAuthenticatedTransport: SkylightTransport {
         var retriedRateLimit = false
 
         while true {
-            // The actor can yield during transport or backoff. Read the token
-            // again before every attempt so a concurrent refresh is honored.
+            // The actor can yield during transport or backoff; read the token again before every attempt.
             let requestAccessToken = accessToken
             authorizedRequest.setValue(
                 "Bearer \(requestAccessToken)",
@@ -68,9 +65,6 @@ actor SkylightAuthenticatedTransport: SkylightTransport {
         }
     }
 
-    /// Rotates the token pair once per burst. Concurrent 401s join the single
-    /// in-flight refresh; each waiter rethrows a failure and uses the updated
-    /// pair when it succeeds.
     private func refreshTokens(rejectedAccessToken: String) async throws {
         guard accessToken == rejectedAccessToken else { return }
         if let inFlight = refreshTask {
@@ -82,8 +76,6 @@ actor SkylightAuthenticatedTransport: SkylightTransport {
             self.applyRefreshed(token)
             try await persist(token)
         }
-        // Cleared on scope exit, after the rotation finished and the actor
-        // state holds the new pair.
         defer { refreshTask = nil }
         refreshTask = task
         try await task.value

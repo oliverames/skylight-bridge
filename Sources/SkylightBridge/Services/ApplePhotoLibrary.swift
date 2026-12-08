@@ -98,8 +98,7 @@ final class ApplePhotoLibrary: NSObject {
             )
         }
 
-        // iCloud Shared Albums are not top-level user collections, so they
-        // need their own fetch to appear in the album picker.
+        // iCloud Shared Albums are not top-level user collections.
         let sharedAlbums = PHAssetCollection.fetchAssetCollections(
             with: .album,
             subtype: .albumCloudShared,
@@ -178,9 +177,6 @@ final class ApplePhotoLibrary: NSObject {
         return snapshot(for: asset)
     }
 
-    /// Converts the Photos-local IDs used by this Mac into the portable
-    /// identifiers required by the shared selected-photos CloudKit records.
-    /// Apple recommends doing this conversion only at persistence boundaries.
     func cloudAssetIdentifiers(for localIdentifiers: [String]) throws -> [String: String] {
         try requireAccess()
         let mappings = photoLibrary.cloudIdentifierMappings(
@@ -192,9 +188,6 @@ final class ApplePhotoLibrary: NSObject {
         }
     }
 
-    /// Resolves shared portable identifiers back to the local IDs this Mac's
-    /// existing photo sync pipeline requires. Photos that have not downloaded
-    /// to this library remain pending instead of being silently dropped.
     func localAssetIdentifiers(for cloudIdentifiers: [String]) throws -> [String: String] {
         try requireAccess()
         let identifiers = cloudIdentifiers.compactMap(PHCloudIdentifier.init(archivalStringValue:))

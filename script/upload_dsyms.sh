@@ -1,14 +1,5 @@
 #!/usr/bin/env bash
-# Upload a release build's debug symbols to Sentry, confirm Sentry lists every
-# one, and create and finalize the matching Sentry release.
-#
-#   script/upload_dsyms.sh RELEASE_NAME DSYM [DSYM ...]
-#
-# RELEASE_NAME must match CrashReporting's releaseName
-# (com.oliverames.SkylightBridge@VERSION+BUILD). The token is the organization
-# token in 1Password, read with `op read` into this process's environment
-# only, as Ping Warden's release.sh does. It never goes on a command line, in a
-# file or in the output.
+# Usage: script/upload_dsyms.sh RELEASE_NAME DSYM [DSYM ...]
 set -euo pipefail
 
 SENTRY_ORG=ames-consulting-llc

@@ -1,11 +1,6 @@
 import Foundation
 
-/// Detects boot configurations under which macOS cannot present privacy
-/// consent prompts. Tahoe refuses every Developer ID consent request while
-/// Apple Mobile File Integrity is disabled, without showing a dialog or
-/// recording a decision, so permission requests appear to do nothing.
 enum SystemSecurityDiagnostics {
-    /// Boot-argument names that disable AMFI or code-signing enforcement.
     private static let amfiDisablingArgumentNames: Set<String> = [
         "amfi",
         "amfi_get_out_of_my_way",
@@ -14,8 +9,6 @@ enum SystemSecurityDiagnostics {
         "cs_enforcement_disable"
     ]
 
-    /// The boot-argument tokens in `bootArguments` that disable AMFI,
-    /// preserving their original order and `name=value` spelling.
     static func amfiDisablingBootArguments(in bootArguments: String) -> [String] {
         bootArguments
             .split(whereSeparator: \.isWhitespace)
@@ -26,7 +19,6 @@ enum SystemSecurityDiagnostics {
             }
     }
 
-    /// The live kernel boot arguments, empty when none are set.
     static func currentBootArguments() -> String {
         var size = 0
         guard sysctlbyname("kern.bootargs", nil, &size, nil, 0) == 0, size > 0 else {
@@ -39,8 +31,6 @@ enum SystemSecurityDiagnostics {
         return String(decoding: buffer.prefix(while: { $0 != 0 }), as: UTF8.self)
     }
 
-    /// A user-facing explanation when consent prompts cannot appear, or nil
-    /// when the boot configuration allows them.
     static func blockedConsentPromptExplanation(
         bootArguments: String? = nil
     ) -> String? {
@@ -56,12 +46,6 @@ enum SystemSecurityDiagnostics {
             + "prompts, or grant Skylight Bridge access another way."
     }
 
-    /// A self-contained shell script the user can run in Terminal to grant the
-    /// Apple privacy permissions macOS refused to prompt for. The app never
-    /// writes the privacy database itself: doing so is a TCC bypass that only
-    /// works where SIP is disabled and that Apple treats as malware, so the
-    /// decision and the action stay with the user in their own shell. Paths and
-    /// identifiers are resolved at runtime so the script matches this install.
     static func permissionGrantScript(
         bundleIdentifier: String = Bundle.main.bundleIdentifier ?? "",
         bundlePath: String = Bundle.main.bundleURL.path
@@ -113,12 +97,6 @@ enum SystemSecurityDiagnostics {
         "'\(value.replacingOccurrences(of: "'", with: "'\\''"))'"
     }
 
-    /// Writes the grant script next to the app's own support files and returns
-    /// its URL. The script used to go on the pasteboard whole, but an
-    /// interactive zsh expands the `!` in its `#!/bin/bash` line as a history
-    /// event and refuses the paste ("event not found: /bin/bash"), so the user
-    /// saw the fix fail before it ran. A file the user runs by path has no
-    /// such shell parsing, and it stays reviewable before it executes.
     static func writePermissionGrantScript(
         to directory: URL? = nil,
         fileManager: FileManager = .default
@@ -137,8 +115,6 @@ enum SystemSecurityDiagnostics {
         return scriptURL
     }
 
-    /// The single line to paste in Terminal to run the saved script. It carries
-    /// no comment marker and no `!`, so every common shell takes it verbatim.
     static func permissionGrantCommand(forScriptAt scriptURL: URL) -> String {
         "bash \(shellSingleQuoted(scriptURL.path))"
     }

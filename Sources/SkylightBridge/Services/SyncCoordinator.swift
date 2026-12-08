@@ -309,9 +309,6 @@ protocol SkylightSyncAPI: Sendable {
     ) async throws
 }
 
-// Existing test and preview APIs predate the optional chores domain. Empty
-// read defaults preserve those conformances; writes fail loudly if a caller
-// enables chores without implementing the concrete Skylight endpoints.
 extension SkylightSyncAPI {
     func listCategories(
         frameID _: String
@@ -712,21 +709,11 @@ actor SyncCoordinator {
         var albums = 0
     }
 
-    /// Removes every bridge-managed Skylight photo for a mapping, then deletes any
-    /// album the bridge created for it once that album is empty, and forgets its
-    /// records. Apple Photos is never touched, so this is the only place the
-    /// bridge's copies live. A bridge-created album that still holds photos the
-    /// user added on Skylight is left in place. A transient remote failure
-    /// aborts the purge with the records intact so a later attempt can retry;
-    /// only an object already gone (404/410) counts as done.
     @discardableResult
     func purgePhotoMapping(mappingID: UUID, frameID: String) async throws -> PhotoMappingPurge {
         var state = try await stateStore.loadSyncState()
         var result = PhotoMappingPurge()
 
-        // A prior replacement can have retired an older message before this
-        // mapping itself was removed. Finish that durable work first so the
-        // old message does not outlive the mapping that owned it.
         try await drainPendingPhotoCleanups(
             frameID: nil,
             mappingID: mappingID,
@@ -755,7 +742,6 @@ actor SyncCoordinator {
                         messageIDs: [record.skylightMessageID]
                     )
                 } catch where Self.isAlreadyAbsent(error) {
-                    // Missing membership already satisfies this part of the purge.
                 }
             }
             if otherOwners.isEmpty {
@@ -765,7 +751,6 @@ actor SyncCoordinator {
                         messageID: record.skylightMessageID
                     )
                 } catch where Self.isAlreadyAbsent(error) {
-                    // The copy is already gone; the record can still be forgotten.
                 }
             }
             state.photos.removeAll { $0.id == record.id }
@@ -778,10 +763,7 @@ actor SyncCoordinator {
             .sorted { ($0.frameID, $0.albumID) < ($1.frameID, $1.albumID) }
         for albumRecord in albumRecords {
             let albumFrameID = Self.resolvedFrameID(albumRecord.frameID, fallback: frameID)
-            // "Failed to list" must not read as "empty": deleting on a transport
-            // error could destroy an album holding photos the user added on
-            // Skylight. Propagate the error so the mapping and album record stay
-            // available for a later retry.
+            // A failed listing must not read as an empty album.
             let remaining: [String]
             var albumAlreadyAbsent = false
             do {
@@ -790,8 +772,6 @@ actor SyncCoordinator {
                     albumID: albumRecord.albumID
                 )
             } catch where Self.isAlreadyAbsent(error) {
-                // A prior attempt may have deleted the album and then failed
-                // to checkpoint. Its absence completes the retry safely.
                 remaining = []
                 albumAlreadyAbsent = true
             }
@@ -819,12 +799,6 @@ actor SyncCoordinator {
         return result
     }
 
-    /// True when a removal failed because the remote object no longer exists,
-    /// which means the cleanup goal is already met. Any other error (transport,
-    /// auth, server) must surface to the caller so the record survives.
-    /// A source container (Reminders list or Photos collection) that no longer
-    /// exists is a configuration problem for one mapping, not a transient
-    /// failure of the run. Callers skip that mapping with a warning.
     private static func isMissingSource(_ error: any Error) -> Bool {
         if let reminderError = error as? AppleRemindersStoreError,
            case .listNotFound = reminderError {
@@ -853,9 +827,6 @@ actor SyncCoordinator {
         return stored.isEmpty ? fallback.trimmed : stored
     }
 
-    /// Removes the linked items for a reminder mapping from the chosen side, then
-    /// forgets its records. Because a mapping can be two-way, the caller decides
-    /// whether to clear the Skylight list, Apple Reminders, or neither.
     func purgeReminderMapping(
         mappingID: UUID,
         frameID: String,
@@ -902,13 +873,6 @@ actor SyncCoordinator {
         return affected
     }
 
-    /// Forgets a chore mapping's identity links and optionally removes the
-    /// linked series from one side. The Reminders lists themselves are kept.
-    /// Tears down a chore mapping: removes the chore items from the side(s) the
-    /// mode does not preserve, forgets their sync records, and deletes the
-    /// auto-created Apple chore lists once they are empty. A transient remote
-    /// failure aborts with the remaining records intact so a later attempt can
-    /// retry; only an object already gone (404/410) counts as done.
     func teardownChoreMapping(
         mappingID: UUID,
         frameID: String,
@@ -942,10 +906,6 @@ actor SyncCoordinator {
             state.chores.removeAll { $0.id == record.id }
             try await stateStore.saveSyncState(state)
         }
-        // The auto-created lists only make sense to remove when the Apple side
-        // is being cleared; otherwise deleting them would take the preserved
-        // reminders with them. deleteListIfEmpty guards against removing a list
-        // the user has since put their own reminders into.
         if mode.removesAppleReminders, let source = choreReminderSource {
             for listID in appleListIDs where !listID.trimmed.isEmpty {
                 if try await source.syncDeleteReminderListIfEmpty(withID: listID) {
@@ -1049,9 +1009,6 @@ actor SyncCoordinator {
                 if !state.photoDestinations.contains(record) {
                     upsertPhotoDestinationRecord(record, in: &state)
                     if destination.needsCreation {
-                        // Persist cleanup ownership and destination identity in
-                        // one write. If rendering fails next, the retry must
-                        // reuse the album it just created.
                         try await checkpoint(state, dryRun: dryRun)
                     } else {
                         markStateDirty()
@@ -1075,10 +1032,6 @@ actor SyncCoordinator {
                     jpegQuality: mapping.jpegQuality
                 )
 
-                // Rendering an asset downloads it from iCloud when needed and
-                // re-encodes it, which dominates a large mapping's run time.
-                // An unchanged asset already has its hash on record, so only
-                // render when the source or the render settings moved.
                 var converted: AppleConvertedImage?
                 if existing?.sourceFingerprint != fingerprint {
                     let rendered = try await photoSource.syncRenderedPhoto(
@@ -1110,10 +1063,6 @@ actor SyncCoordinator {
                         + (oldAlbumIDs.isEmpty ? 0 : 1)
                         + (needsCaptionUpdate ? 1 : 0)
                     guard !dryRun, needsAdd || !oldAlbumIDs.isEmpty || needsCaptionUpdate else {
-                        // State written before fingerprints existed, or an
-                        // asset whose fingerprint moved without changing the
-                        // encoded bytes: record the new one so the next run
-                        // takes the fast path. No remote call is involved.
                         if !dryRun, existing.sourceFingerprint != fingerprint {
                             var refreshed = existing
                             refreshed.sourceFingerprint = fingerprint
@@ -1128,9 +1077,6 @@ actor SyncCoordinator {
                             albumIDs: [destinationID],
                             messageIDs: [existing.skylightMessageID]
                         )
-                        // The cached album inventory predates this membership
-                        // change. A later asset in the same run must refetch so
-                        // it can deduplicate against the message just added.
                         albumMessageCache.removeValue(forKey: "\(frameID):\(destinationID)")
                         summary.applied += 1
                     }
@@ -1185,8 +1131,6 @@ actor SyncCoordinator {
 
                summary.planned += 1
                if !dryRun {
-                    // Every path below needs the encoded bytes, and they exist
-                    // unless the record already matched, which returned above.
                     guard let converted else {
                         throw SyncCoordinatorError.missingRenderedPhoto(asset.id)
                     }
@@ -1230,9 +1174,6 @@ actor SyncCoordinator {
                                replacement: replacement,
                                state: &state
                            ) {
-                            // Adoption replaces the only live pointer to the
-                            // old message just like an upload does. Persist the
-                            // cleanup intent before the first remote removal.
                             try await checkpoint(state, dryRun: dryRun)
                             try await drainPendingPhotoCleanup(
                                 cleanup.id,
@@ -1268,9 +1209,6 @@ actor SyncCoordinator {
                         queuePhotoCleanup(previous: $0, replacement: replacement, state: &state)
                     }
                     markStateDirty()
-                    // An upload is the one photo step worth a durable write on
-                    // its own: losing it would re-upload the same bytes. Any
-                    // cleanup intent must land in this same checkpoint.
                     try await checkpoint(state, dryRun: dryRun)
                     if let cleanup {
                         try await drainPendingPhotoCleanup(cleanup.id, state: &state)
@@ -1539,10 +1477,6 @@ actor SyncCoordinator {
             return PhotoDestinationResolution(id: albumID, needsCreation: false)
         }
 
-        // Configuration destination IDs are frame-scoped and are cleared when
-        // the user changes frames. The sync state retains the exact ID per
-        // frame, so returning to a frame can reuse an album even if its title
-        // changed since the mapping was created.
         if let recordedID = recordedDestinationIDs.first(where: { candidate in
             let candidate = candidate.trimmed
             return !candidate.isEmpty && albums.contains { $0.id == candidate }
@@ -1573,7 +1507,6 @@ actor SyncCoordinator {
    }
 
     private var albumMessageCache: [String: [SkylightResource<SkylightPhotoMessageAttributes>]] = [:]
-    /// Changes made to the sync state since it was last written to disk.
     private var pendingCheckpointCount = 0
 
     private func findDuplicatePhoto(
@@ -1599,9 +1532,6 @@ actor SyncCoordinator {
             )
             allMessages.append(contentsOf: response.data)
             let nextToken = response.meta?.nextPageToken.flatMap(Int.init)
-            // A malformed token ends the scan silently (duplicates beyond it
-            // stay invisible), and a repeated token or an excessive page
-            // count stops instead of spinning forever under the process lock.
             guard let nextToken, seenTokens.insert(nextToken).inserted, seenTokens.count <= 50 else {
                 break
             }
@@ -1648,8 +1578,6 @@ actor SyncCoordinator {
             albumIDs: [destinationAlbumID],
             messageIDs: [messageID]
         )
-        // Keep the dedup cache honest: a byte-identical asset later in this
-        // same run must find this upload instead of re-uploading it.
         albumMessageCache["\(frameID):\(destinationAlbumID)", default: []].append(
             SkylightResource(
                 id: messageID,
@@ -1689,13 +1617,8 @@ actor SyncCoordinator {
                     break
                 }
             } catch where Self.isAlreadyAbsent(error) {
-                // Immediately after the PUT the message may not be queryable
-                // yet; that is the normal processing window, not a failure.
+                // Right after the PUT the message may not be queryable yet.
             } catch {
-                // An API failure is not "still processing". A brief burst is
-                // tolerated, but a persistent one surfaces its real error;
-                // converting it into a timeout would strand uploaded bytes
-                // outside any record and re-upload them next run.
                 consecutiveFailures += 1
                 if consecutiveFailures >= 3 {
                     throw error
@@ -1722,9 +1645,6 @@ actor SyncCoordinator {
                 appleList = try await reminderSource.syncReminderList(withID: mapping.sourceListID)
                 allApple = try await reminderSource.syncReminders(in: mapping.sourceListID)
             } catch where Self.isMissingSource(error) {
-                // A list the user deleted or recreated must not stall every
-                // other mapping and domain. Report it against this mapping
-                // and keep its records so relinking resumes where it left off.
                 summary.warnings.append(
                     "Skipped the Reminders mapping \u{201C}\(mapping.sourceListTitle) \u{2192} \(mapping.destinationListTitle)\u{201D}: \(error.localizedDescription) Relink or remove it in Reminders settings."
                 )
@@ -1735,8 +1655,6 @@ actor SyncCoordinator {
                     state.reminders[index].mappingID == mapping.id &&
                     state.reminders[index].frameID == frameID &&
                     mapping.selectedReminderIDs.contains(state.reminders[index].appleReminderID) {
-                    // If the user explicitly selects a replacement reminder,
-                    // make that current ID the anchor for any later recreation.
                     state.reminders[index].selectionSourceReminderID =
                         state.reminders[index].appleReminderID
                 }
@@ -1799,10 +1717,6 @@ actor SyncCoordinator {
                 summary.planned += listSummary.planned
                 summary.applied += listSummary.applied
             }
-            // A remote-suppressed recurring reminder returns to sync when its
-            // Apple copy is edited after the suppression was recorded: the
-            // stale link is dropped so the planner sees an unlinked reminder
-            // and pushes it to Skylight as a create.
             let suppressedIndexes = state.reminders.indices.filter { index in
                 guard let suppressedAt = state.reminders[index].remoteSuppressedAt else {
                     return false
@@ -1827,9 +1741,6 @@ actor SyncCoordinator {
                         ))
             }
             if dryRun, destination.needsCreation {
-                // A list that does not exist yet will be created and then
-                // filled; planning against the carried-over links would
-                // fabricate deletions that live mode never performs.
                 records = []
             }
             let remoteResources: [SkylightResource<SkylightListItemAttributes>] = if let destinationID = destination.id {
@@ -2034,8 +1945,6 @@ actor SyncCoordinator {
                         ),
                         in: &state
                     )
-                    // Updates replay idempotently, so their record writes
-                    // coalesce like photos; a lost one costs a re-update.
                     markStateDirty()
                     try await checkpointIfDue(state, dryRun: dryRun)
 
@@ -2088,8 +1997,6 @@ actor SyncCoordinator {
                         ),
                         in: &state
                     )
-                    // A lost merge replays to the same values from the same
-                    // baselines, so its write coalesces too.
                     markStateDirty()
                     try await checkpointIfDue(state, dryRun: dryRun)
 
@@ -2109,11 +2016,6 @@ actor SyncCoordinator {
 
                 case let .deleteApple(appleID):
                     if appleByID[appleID]?.hasRecurrenceRules == true {
-                        // Policy: a recurring Apple reminder is never deleted
-                        // on Apple. Acknowledge the Skylight deletion by
-                        // marking the record remote-suppressed instead of
-                        // unlinking it, which would resurrect the item as a
-                        // new create on the next sync.
                         if let index = state.reminders.firstIndex(where: {
                             $0.mappingID == mapping.id &&
                                 $0.frameID == frameID &&
@@ -2166,8 +2068,6 @@ actor SyncCoordinator {
                 needsCreation: false
             )
         }
-        // Like albums, list IDs belong to one frame. A frame-scoped sync-state
-        // record is the durable route back after a destination was renamed.
         if let recorded = recordedDestinationIDs.lazy
             .map(\.trimmed)
             .first(where: { candidate in
@@ -2492,10 +2392,7 @@ actor SyncCoordinator {
                 )
             }
 
-            // EventKit may represent the next occurrence of a completed
-            // repeating reminder with a new calendar item identifier. Rebind
-            // that occurrence by the mapping's stable title/member identity
-            // before the planner interprets the old identifier as a deletion.
+            // EventKit may give the next occurrence of a completed repeating reminder a new calendar item identifier.
             var activeRecords = records
             let liveAppleIDs = Set(appleSnapshots.map(\.id))
             var claimedAppleIDs = Set(activeRecords.compactMap {
@@ -2519,16 +2416,6 @@ actor SyncCoordinator {
                 Self.upsertChoreRecord(activeRecords[index], state: &state)
                 reboundCount += 1
             }
-            // When a recurring reminder was completed (either by the user or
-            // by a prior sync propagating a Skylight completion), EventKit
-            // generates a new uncompleted occurrence with a fresh identifier.
-            // The old completed reminder is still returned by fetchReminders,
-            // so the ID-based rebind above does not fire. Without this second
-            // pass the link stays on the stale completed reminder, the new
-            // occurrence is unlinked, and each complete→reopen cycle accumulates
-            // a duplicate Apple Reminder. Rebind the link to the new occurrence
-            // and drop the stale completed reminder from the snapshot set so
-            // the planner never sees it as an independent item.
             var staleCompletedIDs: Set<String> = []
             for index in activeRecords.indices {
                 let record = activeRecords[index]
@@ -2548,10 +2435,6 @@ actor SyncCoordinator {
                 guard let replacement = candidates.sorted(by: Self.preferredChoreOccurrence).first else {
                     continue
                 }
-                // Only occurrences that start when the chosen replacement does
-                // are true duplicate occurrences of the same series. A second,
-                // unrelated recurring reminder with the same title but another
-                // due date is real user data: leave it for adoption below.
                 let replacementDueDate = replacement.dueDate
                 let duplicateIDs = Set(candidates.lazy.map(\.id).filter { candidateID in
                     guard candidateID != replacement.id, let replacementDueDate else {
@@ -2616,9 +2499,6 @@ actor SyncCoordinator {
                 )
             }
 
-            // Chore Chart represents a shared household schedule. Unlike a
-            // general Reminders list mapping, it always mirrors changes in
-            // both directions, including configurations saved by older builds.
             let actions = ChoreSyncPlanner.plan(
                 apple: appleSnapshots,
                 skylight: remoteSnapshots,
@@ -2630,10 +2510,6 @@ actor SyncCoordinator {
                 calendar: calendar
             )
 
-            // When both sides independently reached the same occurrence state,
-            // there is no completion action to execute. Advance the persisted
-            // baseline anyway so the next sync can distinguish a later reopen
-            // from the already-reconciled occurrence.
             for record in activeRecords {
                 guard let apple = appleForAdoption[record.appleReminderID],
                       let remote = remoteForAdoption[record.skylightSeriesID] else { continue }
@@ -2797,10 +2673,7 @@ actor SyncCoordinator {
                     ), state: &state)
 
                 case let .completeRemote(seriesID, status):
-                    // Skylight ties `instance_date`/`instance_time` to a specific
-                    // occurrence of a recurring chore and rejects them (HTTP 422)
-                    // for one-off chores, where the completion applies to the
-                    // whole chore. Only send them when the chore is recurring.
+                    // Skylight rejects `instance_date`/`instance_time` (HTTP 422) for one-off chores.
                     let remoteIsRecurring = !(remoteByID[seriesID]?.recurrenceRaw.isEmpty ?? true)
                     try await api.setChoreCompletion(
                         frameID: frameID,
@@ -2859,9 +2732,7 @@ actor SyncCoordinator {
                     }
 
                 case let .deleteRemote(seriesID):
-                    // `apply_to=all` clears an entire recurring series but is
-                    // rejected (HTTP 400) for one-off chores, so scope it to the
-                    // chore's recurrence.
+                    // `apply_to=all` is rejected (HTTP 400) for one-off chores.
                     let remoteIsRecurring = !(remoteByID[seriesID]?.recurrenceRaw.isEmpty ?? true)
                     try await api.deleteChore(
                         frameID: frameID,
@@ -2913,11 +2784,6 @@ actor SyncCoordinator {
         )
         var summary = SyncDomainSummary()
 
-        // One-time cache repair: pushes made while the classifier was
-        // unavailable used to cache the fallback (first) category as if the
-        // model had chosen it, which blocked the classification retrofit
-        // forever. Clear those entries once so the retrofit can reclassify;
-        // classifyRecipePush no longer caches fallback assignments.
         if categoryContext.isAutomatic,
            let fallbackID = categoryContext.fallbackCategoryID,
            !state.recipeFallbackCacheClearedFrameIDs.contains(frameID) {
@@ -2945,7 +2811,6 @@ actor SyncCoordinator {
                     hasAttachments: noteSummary.attachmentCount > 0
                 ))
             } catch RecipeParserError.emptyNote {
-                // A blank note cannot become a recipe; leave it alone.
             }
         }
 
@@ -3070,10 +2935,6 @@ actor SyncCoordinator {
         return summary
     }
 
-    /// Pairs unlinked notes with unlinked Skylight recipes that share a title, so
-    /// linking a folder to an existing recipe box never duplicates content. Pairs
-    /// whose content already matches become silent links; diverging pairs count as
-    /// one planned change resolved by the conflict policy.
     private func adoptRecipes(
         parsedNotes: [ParsedRecipeNote],
         remoteRecipes: [SkylightResource<SkylightRecipeAttributes>],
@@ -3097,8 +2958,6 @@ actor SyncCoordinator {
 
         for parsed in parsedNotes
         where recipeRecord(forNote: parsed.note.id, frameID: frameID, in: state) == nil {
-            // Emoji-insensitive: an auto-decorated Skylight title ("🥯 Bagels")
-            // still adopts the plain note ("Bagels").
             let key = recipeTitleKey(parsed.draft.title)
             guard let index = candidates.firstIndex(where: {
                 recipeTitleKey($0.attributes.summary ?? "") == key
@@ -3126,8 +2985,7 @@ actor SyncCoordinator {
 
             summary.planned += 1
             guard !dryRun else { continue }
-            // A note with attachments is never rewritten: updating a note body
-            // through automation can wipe its attachments.
+            // Updating a note body through automation can wipe its attachments.
             if parsed.hasAttachments || appleWinsConflict(
                 policy: conflictPolicy,
                 noteModifiedAt: parsed.note.modificationDate,
@@ -3178,8 +3036,6 @@ actor SyncCoordinator {
 
             let remote = remoteByID[record.skylightID]
             if twoWay, remote == nil {
-                // The linked recipe was deleted on Skylight. Retire the note to
-                // Recently Deleted so the deletion flows back to Apple Notes.
                 summary.planned += 1
                 guard !dryRun else { continue }
                 try await notesSource.syncTrashNote(
@@ -3199,8 +3055,6 @@ actor SyncCoordinator {
                 if let lastSeen = record.lastSkylightUpdatedAt {
                     remoteChanged = (remote.attributes.updatedAt ?? "") != lastSeen
                 } else {
-                    // Records written before two-way sync have no remote clock.
-                    // Seed it now instead of treating history as a fresh change.
                     var seeded = record
                     seeded.lastSkylightUpdatedAt = remote.attributes.updatedAt ?? ""
                     seeded.lastAppleModifiedAt = parsed.note.modificationDate
@@ -3211,9 +3065,6 @@ actor SyncCoordinator {
 
             switch (appleChanged, remoteChanged, remote) {
             case (false, false, _):
-                // One-time retrofit: recipes that predate on-device
-                // classification get their category and title emoji on the
-                // next sync even though their content is unchanged.
                 guard await needsClassificationRetrofit(
                     record: record,
                     draft: parsed.draft,
@@ -3244,9 +3095,7 @@ actor SyncCoordinator {
                 summary.applied += 1
             case let (false, true, .some(remote)):
                 if parsed.hasAttachments {
-                    // Rewriting a note through automation can wipe attachments,
-                    // so acknowledge the remote revision and keep the note as
-                    // the Apple-authoritative copy.
+                    // Rewriting a note through automation can wipe its attachments.
                     guard !dryRun else { continue }
                     var acknowledged = record
                     acknowledged.lastSkylightUpdatedAt = remote.attributes.updatedAt ?? ""
@@ -3456,7 +3305,6 @@ actor SyncCoordinator {
         case .newestWins:
             let apple = noteModifiedAt ?? .distantPast
             let remote = Self.skylightDate(remoteUpdatedAt) ?? .distantPast
-            // Ties keep Apple as the source of truth.
             return apple >= remote
         }
     }
@@ -3503,8 +3351,6 @@ actor SyncCoordinator {
             frameID: frameID,
             needed: !notes.isEmpty
         )
-        // Keyed emoji-insensitively so a meal line like "Tacos" still matches
-        // the auto-decorated recipe "🌮 Tacos".
         let recipesByTitle = try await api.listRecipes(frameID: frameID).reduce(into: [String: String]()) {
             result, recipe in
             let key = recipeTitleKey(recipe.attributes.summary ?? "")
@@ -3714,9 +3560,6 @@ actor SyncCoordinator {
         let label: String
     }
 
-    /// How recipe pushes choose their meal category. A configured category
-    /// pins everything; Automatic classifies each recipe on device, falling
-    /// back to the frame's first category when the model is unavailable.
     struct RecipeCategoryContext: Sendable {
         var fixedCategoryID: String?
         var fallbackCategoryID: String?
@@ -3748,9 +3591,6 @@ actor SyncCoordinator {
         return RecipeCategoryContext(fallbackCategoryID: first, options: options)
     }
 
-    /// The category ID and Skylight summary for one recipe push, with the
-    /// values to cache on its record. Classification runs at most once per
-    /// recipe; cached results are reused on every later push.
     private struct RecipePushClassification {
         var categoryID: String?
         var summary: String
@@ -3785,8 +3625,6 @@ actor SyncCoordinator {
                 emoji = result.emoji
             }
         }
-        // A fallback assignment is a placeholder, not a classification: leave
-        // the cache empty so the retrofit reclassifies once the model is back.
         var usedFallback = false
         if context.isAutomatic, categoryID == nil {
             categoryID = context.fallbackCategoryID
@@ -3808,8 +3646,6 @@ actor SyncCoordinator {
         )
     }
 
-    /// True when this record still needs its one-time automatic classification
-    /// (category or title emoji) even though the note content is unchanged.
     private func needsClassificationRetrofit(
         record: NoteSyncRecord,
         draft: RecipeDraft,
@@ -3840,8 +3676,6 @@ actor SyncCoordinator {
         categoryID: String?,
         summary: String? = nil
     ) -> SkylightRecipeRequest {
-        // The description uses the same grammar the note formatter writes and the
-        // parser reads, so pulled recipes round-trip without spurious changes.
         SkylightRecipeRequest(
             mealCategoryID: categoryID,
             summary: summary ?? draft.title,
@@ -3851,8 +3685,6 @@ actor SyncCoordinator {
         )
     }
 
-    /// Title key that ignores a leading emoji and case, so decorated Skylight
-    /// summaries still match their plain Apple-side titles.
     private func recipeTitleKey(_ title: String) -> String {
         var stripped = title.trimmed
         while let first = stripped.first, first.isRecipeEmoji || first.isWhitespace {
@@ -4226,24 +4058,16 @@ actor SyncCoordinator {
         SHA256.hash(data: Data(value.utf8)).map { String(format: "%02x", $0) }.joined()
     }
 
-    /// Writes the whole sync state: a JSON encode, an HMAC seal, and an atomic
-    /// file replacement. Cost grows with the number of records, so calling it
-    /// once per item makes a large mapping quadratic.
     private func checkpoint(_ state: SyncState, dryRun: Bool) async throws {
         guard !dryRun else { return }
         pendingCheckpointCount = 0
         try await stateStore.saveSyncState(state)
     }
 
-    /// Records that `state` moved since the last write.
     private func markStateDirty() {
         pendingCheckpointCount += 1
     }
 
-    /// Writes only once every `checkpointInterval` changes. Each domain flushes
-    /// with `checkpoint` when it finishes, so at most that many bookkeeping
-    /// updates are lost if a run is interrupted, and every one of them is
-    /// recomputed for free on the next run.
     private func checkpointIfDue(_ state: SyncState, dryRun: Bool) async throws {
         guard !dryRun, pendingCheckpointCount >= Self.checkpointInterval else { return }
         try await checkpoint(state, dryRun: dryRun)

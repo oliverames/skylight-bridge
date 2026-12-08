@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// First-run setup guide that explains the real path to a first safe sync,
-/// then hands off to Account for Skylight sign-in.
 struct OnboardingView: View {
     let onGetStarted: () -> Void
     let onSkip: () -> Void
