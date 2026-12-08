@@ -122,7 +122,7 @@ This is a Mac-only, optional support prompt. It uses the local sync total to sho
 
 The [iOS companion repository](https://github.com/oliverames/skylight-bridge-ios) implements shared preferences and selected individual-photo mappings for iPhone, with private CloudKit reconciliation between the phone and Mac.
 
-The Mac remains the Skylight authentication and synchronization engine. The iOS app does not implement Apple Notes folder access. The companion has its own source and release process. This Mac repository does not establish its current App Store or TestFlight availability.
+The Mac remains the Skylight authentication and synchronization engine. The iOS app does not implement Apple Notes folder access. The companion has its own source and release process.
 
 ## Requirements
 
@@ -148,7 +148,7 @@ Skylight Bridge is free. Skylight's own subscription requirements still apply to
 | Apple Photos displayed on Skylight Calendar | Calendar Plus is required for the photo screensaver. |
 | Apple Notes recipes in Skylight Recipe Box | Calendar Plus is required for meal planning with recipes. |
 
-These requirements come from Skylight's [subscription guide](https://skylight.zendesk.com/hc/en-us/articles/36009559376795-Does-Skylight-Calendar-require-a-subscription) and [Calendar Plus description](https://skylight.zendesk.com/hc/en-us/articles/32171114576283-What-is-Calendar-Plus), checked on October 7, 2026. The bridge does not unlock paid Skylight features. Private API access on an account without Plus has not yet been verified, so the table describes Skylight's feature requirements rather than a guarantee of every bridge operation on that account.
+These requirements come from Skylight's [subscription guide](https://skylight.zendesk.com/hc/en-us/articles/36009559376795-Does-Skylight-Calendar-require-a-subscription) and [Calendar Plus description](https://skylight.zendesk.com/hc/en-us/articles/32171114576283-What-is-Calendar-Plus). The bridge does not unlock paid Skylight features. Private API access on an account without Plus has not been verified, so the table describes Skylight's feature requirements rather than a guarantee of every bridge operation on that account.
 
 ### Does Skylight Bridge copy my entire photo library or every Reminders list?
 
@@ -168,7 +168,7 @@ No. Skylight Bridge is an independent project by Oliver Ames. Skylight does not 
 
 ### Does it work on iPhone?
 
-The native iOS companion has its own source and release process. Check that project for its supported iPhone version and dated distribution records.
+The native iOS companion has its own source and release process. Check that project for its supported iPhone version.
 
 ### Can I sync Google Calendar through Skylight Bridge?
 
@@ -176,15 +176,12 @@ No. The product intentionally does not add a calendar sync layer where Google Ca
 
 ## Build and Development
 
-**The developer-account migration is no longer being pursued.** Oliver abandoned it on October 13, 2026 and requested removal of the paused local and remote branch and its worktree. The existing shipping identity is unchanged, and preparation remains reverted from `main` in `26ca980`. The [worklog archive](WORKLOG-2026-10-13.md) preserves the earlier preparation and pause history; its former branch and checkout directions are historical.
-
 The signing inputs below apply to the local build script:
 
 | Variable | Required | Default | Purpose |
 | --- | --- | --- | --- |
 | `CODESIGN_IDENTITY` | For Developer ID signing | Oliver's matching installed identity when available | Sign the app bundle |
 | `DEVELOPER_ID_PROFILE` | For Developer ID signing with CloudKit | Profile from an existing installed app when available | Authorize the CloudKit container |
-
 
 The package manifest requires Swift 6.2 or later and macOS 26. Building also requires access to the private `skylight-bridge-ios` package and credentials for a signed local app. Features compiled for newer operating systems require an SDK that provides those APIs.
 
@@ -197,7 +194,7 @@ cd skylight-bridge
 
 Local bundles have crash reporting off. `SKYLIGHT_SENTRY=1 ./script/build_and_run.sh` writes the Sentry DSN from 1Password into the bundle, and a Debug build then reports only when launched with `-SkylightCrashReports YES`. `-SkylightSentryTest message` (or `error`, `crash`) sends a fixed check and quits before loading any configuration or Apple data. `script/build_release.sh` writes and verifies the DSN in every release, extracts a dSYM, and uploads it to Sentry with `script/upload_dsyms.sh`; `SKIP_SENTRY=1` skips only the upload.
 
-The test suite covers sync planning, recurrence conversion, parsers, authentication, configuration compatibility, and API request contracts. The local run script builds and verifies the bundle. Review its selected signing identity and profile before using it.
+The test suite covers sync planning, recurrence conversion, parsers, authentication, configuration compatibility, and API request contracts. The local run script builds and verifies the bundle.
 
 For deeper technical detail, read the [product specification](docs/PRODUCT_SPEC.md) and [API evidence and compatibility notes](docs/API_EVIDENCE.md).
 
