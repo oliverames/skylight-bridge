@@ -111,10 +111,6 @@ python3 "$ROOT_DIR/script/validate_cloudkit_schema.py" "$CLOUDKIT_SCHEMA_FILE"
 require_notary_credentials
 require_developer_id_profile
 
-# Crash reporting pre-flight. Every release carries the Sentry DSN from
-# 1Password (script/configure_diagnostics.py), so a Mac without `op` access
-# cannot ship a build that silently has reporting off. Symbol upload also needs
-# sentry-cli and the organization token; SKIP_SENTRY=1 skips only the upload.
 export PATH="$HOME/.local/bin:$PATH"
 if ! op read "$SENTRY_DSN_REFERENCE" >/dev/null 2>&1; then
   echo "Cannot read the Sentry DSN from 1Password ($SENTRY_DSN_REFERENCE)." >&2
@@ -151,8 +147,7 @@ if ! otool -l "$APP_BINARY" | awk '
 '; then
   install_name_tool -add_rpath '@executable_path/../Frameworks' "$APP_BINARY"
 fi
-# Debug symbols for Sentry symbolication, from the object files the build left
-# in .build. The dSYM must carry the same UUIDs as the shipped binary.
+# The dSYM must carry the same UUIDs as the shipped binary.
 dsymutil "$APP_BINARY" -o "$DSYM_PATH"
 if [[ "$(dwarfdump --uuid "$APP_BINARY" | awk '{print $2}' | sort)" != \
       "$(dwarfdump --uuid "$DSYM_PATH" | awk '{print $2}' | sort)" ]]; then
@@ -276,9 +271,6 @@ rmdir "$DMG_MOUNT"
 )
 rm -rf "$DMG_SOURCE" "$APP_ZIP"
 
-# Sentry is enrichment, not a release gate: the artifacts above are complete,
-# so a failed upload warns instead of discarding a notarized build. Rerun
-# script/upload_dsyms.sh with the same arguments to retry.
 if [[ "${SKIP_SENTRY:-0}" == "1" ]]; then
   echo "SKIP_SENTRY=1 set; dSYMs were not uploaded to Sentry." >&2
 elif ! "$ROOT_DIR/script/upload_dsyms.sh" "$SENTRY_RELEASE" "$DSYM_PATH"; then

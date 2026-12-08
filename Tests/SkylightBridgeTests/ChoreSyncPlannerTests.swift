@@ -210,8 +210,6 @@ struct ChoreSyncPlannerTests {
             today: "2026-07-15", todayDate: today
         )
 
-        // Without a readable status the bridge cannot know the occurrence's
-        // state; pushing a completion would repeat on every sync.
         #expect(actions.isEmpty)
     }
 

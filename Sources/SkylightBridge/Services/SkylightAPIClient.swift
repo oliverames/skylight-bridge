@@ -55,8 +55,7 @@ struct SkylightAPIClient: Sendable {
         request.setValue(contentType, forHTTPHeaderField: "Content-Type")
         request.setValue(String(data.count), forHTTPHeaderField: "Content-Length")
 
-        // Presigned object-store URLs carry their own authorization. Sending the
-        // Skylight bearer token here can invalidate the signature.
+        // Presigned URLs carry their own authorization; a bearer token can invalidate the signature.
         let (responseData, response) = try await uploadTransport.data(for: request)
         try validate(request: request, response: response, data: responseData)
     }
@@ -88,9 +87,6 @@ struct SkylightAPIClient: Sendable {
 }
 
 extension SkylightAPIClient {
-    /// Performs an authenticated request against a private API route that does not yet
-    /// have a first-class client method. Prefer the typed methods elsewhere in this
-    /// module for stable, observed contracts.
     func authenticatedRequest<Response>(
         method: String,
         path: [String],

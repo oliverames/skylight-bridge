@@ -205,24 +205,15 @@ final class AppStore {
     var photosAuthorizationStatus: ApplePhotosAuthorizationStatus = .notDetermined
     var remindersAuthorizationStatus: AppleRemindersAuthorizationStatus = .notDetermined
     var notesAccessGranted = false
-    /// True when macOS recorded an explicit Automation denial for Notes. macOS
-    /// never re-prompts after a denial, so the UI must route to System
-    /// Settings instead of offering a request that silently does nothing.
     var notesAccessDenied = false
     var isConnecting = false
-    /// Most recent sign-in or reconnect failure, shown inline on the Account
-    /// screen. Cleared when a new attempt starts or succeeds.
     var connectionError: String?
     var isRefreshingSources = false
     var isSyncing = false
     var isSettingUpChoreLists = false
     var lastSyncAt: Date?
-    /// True after a sync attempt fails, until the next attempt succeeds. Drives
-    /// the menu bar's error state so background failures aren't invisible.
     var lastSyncFailed = false
-    /// First-run welcome sheet.
     var isOnboardingPresented = false
-    /// Milestone the donation sheet is currently thanking the user for.
     var donationPromptMilestone: Int?
     private var hasLoggedClassifierUnavailable = false
     @ObservationIgnored var hasLoggedSharediCloudSchemaDeploymentFailure = false
@@ -237,12 +228,7 @@ final class AppStore {
         static let isSkylightSignedOut = "isSkylightSignedOut"
     }
     var statusMessage = "Choose sources to begin."
-    /// Non-nil when an existing configuration file failed authentication,
-    /// decoding, or reading. The in-memory fallback stays read-only so startup
-    /// recovery and background CloudKit work cannot overwrite the original.
     private(set) var configurationLoadError: String?
-    /// Non-nil when the activity file failed authentication, decoding, or
-    /// reading. Logging stays read-only so the unreadable file is preserved.
     private(set) var activityLoadError: String?
     var recoveryStatusMessage: String? {
         if let configurationLoadError {
@@ -254,8 +240,6 @@ final class AppStore {
         return nil
     }
     private var hasStarted = false
-    /// Newest-first, trimmed to `maximumActivityEntries` in memory as well as
-    /// on disk; the Activity page renders every row it is handed.
     private static let maximumActivityEntries = 500
     var hasLoadedSharediCloudState = false
 
@@ -331,9 +315,6 @@ final class AppStore {
         return TimeZone(identifier: identifier)
     }
 
-    /// Whether Sync Now can actually run. Mirrors the engine's gating copy so a
-    /// hidden feature (Meals) never leaves an enabled button that only logs
-    /// "nothing to sync".
     var canSyncNow: Bool {
         configurationLoadError == nil &&
             !isSyncing &&
@@ -341,9 +322,6 @@ final class AppStore {
             syncConfiguration.hasEnabledSync
     }
 
-    /// Whether any engine-runnable source is enabled (hidden features forced
-    /// off). Surfaces use this instead of the raw configuration flag so copy
-    /// and controls agree with what a sync would actually do.
     var hasEnabledVisibleSync: Bool {
         syncConfiguration.hasEnabledSync
     }
@@ -361,9 +339,6 @@ final class AppStore {
             isOnboardingPresented = true
         }
         guard configurationLoadError == nil else {
-            // Keep recovery startup read-only. Even local source refreshes can
-            // launch apps or prompt for access while the original file needs
-            // attention.
             return
         }
         async let sources: Void = refreshSources()
@@ -379,8 +354,6 @@ final class AppStore {
         sharedPreferenceFields: SharedPreferenceFields = [],
         publishSharedState: Bool = true
     ) -> Bool {
-        // Photo display names for deselected assets are dead weight; the
-        // sealed file has a hard size ceiling, so prune orphans before saving.
         for index in configuration.photoMappings.indices {
             let mapping = configuration.photoMappings[index]
             let pruned = mapping.selectedPhotoNames.filter { mapping.selectedAssetIDs.contains($0.key) }
@@ -481,9 +454,6 @@ final class AppStore {
         try persistence.saveConfiguration(configuration)
     }
 
-    /// The configuration a sync actually runs with. Hidden features are forced
-    /// off here so a stale enabled flag cannot run a workflow that has no
-    /// visible interface to inspect or stop it.
     private var syncConfiguration: AppConfiguration {
         var value = configuration
         if !FeatureFlags.mealSyncEnabled {
@@ -492,15 +462,9 @@ final class AppStore {
         return value
     }
 
-    /// Runs a sync (a preview while Dry Run is on) right after a mapping is added,
-    /// edited, or enabled, so the change lands in Activity without waiting for the
-    /// background schedule. Skipped when nothing is connected or a sync is already
-    /// in flight.
     private func autoSync() {
         guard syncConfiguration.hasEnabledSync, !isSyncing else { return }
         guard isSkylightConnected else {
-            // The mapping was saved, but nothing can sync until sign-in; say so
-            // instead of silently skipping the promised automatic sync.
             statusMessage = "Mapping saved. Sign in to Skylight to start syncing."
             appendActivity(.init(
                 level: .warning,
@@ -541,9 +505,7 @@ final class AppStore {
             reminderLists = []
         }
 
-        // Reading folders sends an Apple Event, which launches Notes when it is
-        // not running. At startup only do that when the permission check is
-        // already definite, which means Notes is running anyway.
+        // Reading folders sends an Apple Event, which launches Notes when it is not running.
         if AppleNotesStore.authorizationStatus() == .granted {
             await loadNotesFolders()
         }
@@ -555,10 +517,6 @@ final class AppStore {
         statusMessage = recoveryStatusMessage ?? "Sources refreshed."
     }
 
-    /// Reads the Notes folder list whenever Automation access already exists.
-    /// Without this the folders arrived only from `requestNotesAccess()`, so
-    /// on later launches the folder picker was empty until the user pressed
-    /// Refresh on the access row.
     func loadNotesFolders() async {
         guard notesAccessGranted else {
             notesFolders = []
@@ -629,8 +587,6 @@ final class AppStore {
         return list
     }
 
-    /// Rolls back a list that the mapping editor just created when the mapping
-    /// itself could not be persisted.
     func discardNewlyCreatedReminderList(withID listID: String) -> Bool {
         do {
             try remindersStore.deleteNewlyCreatedList(withID: listID)
@@ -649,10 +605,6 @@ final class AppStore {
         }
     }
 
-    /// Creates or reuses one Apple Reminders list for each person already
-    /// enabled in Skylight's Chore Chart, plus the shared Up for Grabs list.
-    /// Skylight is deliberately the source of setup truth, so the frame must
-    /// be configured before this action is available.
     func setupChoreListsFromSkylight() async {
         guard !isSettingUpChoreLists, !isConnecting, !isSyncing else { return }
         guard configurationLoadError == nil else {
@@ -807,8 +759,6 @@ final class AppStore {
         }
     }
 
-    /// Compensates only lists created by the current setup attempt. Existing
-    /// lists remain untouched even when configuration persistence fails.
     private func rollbackNewlyCreatedReminderLists(_ listIDs: [String]) -> [String] {
         var failures: [String] = []
         for listID in listIDs.reversed() {
@@ -824,10 +774,6 @@ final class AppStore {
         return failures
     }
 
-    /// Reads the Automation permission for Notes from TCC so the status rows
-    /// reflect reality across launches instead of only after an in-session
-    /// request. When the check is indeterminate (Notes not running), fall back
-    /// to whether a request has ever succeeded on this Mac.
     private func refreshNotesAccessStatus() {
         switch AppleNotesStore.authorizationStatus() {
         case .granted:
@@ -878,9 +824,6 @@ final class AppStore {
         }
     }
 
-    /// The Apple Events permission API requires a live target process. Launch
-    /// Notes without activating it so macOS can present Skylight Bridge's
-    /// consent sheet while keeping the user's focus on the button they clicked.
     private func launchNotesIfNeeded() async throws {
         let bundleIdentifier = "com.apple.Notes"
         guard NSRunningApplication.runningApplications(
@@ -900,11 +843,7 @@ final class AppStore {
         )
     }
 
-    /// Privacy consent sheets must be presented by a foreground application.
-    /// When the Dock icon is hidden Skylight Bridge is an accessory app, and
-    /// macOS 26 can return "not authorized" without registering or displaying
-    /// a consent request. Temporarily use the regular activation policy while
-    /// each system prompt is in flight, then restore the user's preference.
+    // With the Dock icon hidden, macOS 26 can return "not authorized" without showing the consent sheet.
     private func prepareForAppleAccessPrompt() -> NSApplication.ActivationPolicy {
         let previousPolicy = NSApp.activationPolicy()
         if previousPolicy != .regular {
@@ -921,9 +860,6 @@ final class AppStore {
         NSApp.setActivationPolicy(previousPolicy)
     }
 
-    /// Clears a Notes folder link so the page returns to its unconfigured
-    /// state. The notes themselves are untouched; only the bridge's record of
-    /// which folder to read is removed.
     @discardableResult
     func saveNotesSelection(_ selection: NotesSelection, triggerSync: Bool = true) -> Bool {
         let previous = configuration
@@ -984,9 +920,6 @@ final class AppStore {
         do {
             let previousFrameID = configuration.account.frameID
             try await sessionManager.saveCredentials(email: email, password: password)
-            // An explicit sign-in replaces the signed-out intent as soon as
-            // credentials are stored. If the first connection is transiently
-            // offline, startup can retry those valid credentials later.
             UserDefaults.standard.set(false, forKey: SupportDefaultsKey.isSkylightSignedOut)
             let connection = try await sessionManager.connect(configuration: configuration.account)
             skylightFrames = connection.frames
@@ -1028,10 +961,6 @@ final class AppStore {
         UserDefaults.standard.integer(forKey: SupportDefaultsKey.lifetimeAppliedChanges)
     }
 
-    /// Accumulates the lifetime applied-change counter and raises the donation
-    /// sheet when a new milestone is crossed and the policy's cooldowns allow.
-    /// Called only after `isSyncing` has reset, so the policy's idle guard sees
-    /// a truthful state.
     private func presentSupportPromptIfEarned(applying count: Int) {
         let defaults = UserDefaults.standard
         if count > 0 {
@@ -1075,17 +1004,12 @@ final class AppStore {
         return (try? await sessionManager.storedEmail()) ?? ""
     }
 
-    /// Disconnects the Skylight account: revokes the session (best effort) and
-    /// deletes the stored email, password, and OAuth tokens from the Keychain.
-    /// Mappings and sync history stay, so signing back in resumes where the
-    /// account left off.
     func signOut() async {
         guard !isConnecting, !isSyncing else { return }
         isConnecting = true
         defer { isConnecting = false }
         UserDefaults.standard.set(true, forKey: SupportDefaultsKey.isSkylightSignedOut)
-        // Clear connected state before token revocation yields. Reconnect and
-        // scheduled-sync paths then remain inert for the entire sign-out.
+        // Clear connected state before token revocation yields.
         skylightFrames = []
         skylightDevices = []
         skylightAlbums = []
@@ -1099,8 +1023,6 @@ final class AppStore {
             deletionError = error
         }
         connectionError = deletionError?.localizedDescription
-        // A stale failure banner must not outlive the account: signed out,
-        // the menu bar should point at sign-in, not at a failed sync.
         lastSyncFailed = false
         statusMessage = deletionError == nil
             ? "Signed out of Skylight."
@@ -1148,10 +1070,8 @@ final class AppStore {
             recordPersistedFrameChangeIfNeeded(from: previousFrameID)
             statusMessage = "Connected to Skylight."
             connectionError = nil
-            // A successful reconnect retires any earlier failure banner.
             lastSyncFailed = false
         } catch SkylightSessionManagerError.missingCredentials {
-            // First launch is expected to have no saved account.
         } catch {
             CrashReporting.report(.account, "Account restore failed", error: error)
             recordSourceError(error, area: .account)
@@ -1206,9 +1126,6 @@ final class AppStore {
         }
     }
 
-    /// Clears every identifier scoped to the previous frame before the new
-    /// frame can sync. Titles and source selections remain, so each destination
-    /// can be resolved or created safely on the selected frame.
     func prepareForFrameChange(from previousFrameID: String, to frameID: String) {
         let previous = previousFrameID.trimmed
         let replacement = frameID.trimmed
@@ -1299,10 +1216,6 @@ final class AppStore {
         }
         defer { withExtendedLifetime(processLock) {} }
 
-        // A launch-time restore can fail on a transient network error, so a
-        // scheduled sync first retries the connection. After sign-out the
-        // retry finds no credentials and returns quietly, so the schedule
-        // stops logging a missing-credentials error every interval.
         if !isSkylightConnected {
             await restoreAccountConnection()
         }
@@ -1340,10 +1253,7 @@ final class AppStore {
         do {
            try persistConfiguration()
            let client = try await sessionManager.client(configuration: configuration.account)
-            // Notes automation reaches Apple Notes over Apple Events, which need
-            // a live target process. A scheduled sync usually runs while Notes
-            // is closed, so launch it first (without stealing focus); otherwise
-            // the recipe and meal domains fail with "Connection is invalid".
+            // Apple Events need a live target process, so launch Notes first.
             if syncConfiguration.recipeSelection.enabled || syncConfiguration.mealSelection.enabled {
                 try? await launchNotesIfNeeded()
             }
@@ -1405,8 +1315,6 @@ final class AppStore {
             ))
         }
 
-        // Bookkeeping is done; reset the busy state before follow-up work so
-        // the support prompt policy's idle guard sees a truthful store.
         if appliedThisRun > 0 {
             isSyncing = false
             presentSupportPromptIfEarned(applying: appliedThisRun)
@@ -1416,7 +1324,6 @@ final class AppStore {
     func appendActivity(_ entry: ActivityEntry) {
         guard activityLoadError == nil else { return }
         activity.insert(entry, at: 0)
-        // Keep memory bounded to what is kept on disk (the newest 500).
         if activity.count > Self.maximumActivityEntries {
             activity.removeLast(activity.count - Self.maximumActivityEntries)
         }
@@ -1443,10 +1350,6 @@ final class AppStore {
         }
     }
 
-    /// Runs a mapping teardown under the same guards as a sync: one at a time
-    /// and holding the cross-process lock, so a scheduled sync cannot interleave
-    /// its own load-modify-save of the sync state file. Returns false when the
-    /// teardown did not complete and the mapping should be kept for a retry.
     private func runTeardown(
         _ area: IntegrationArea,
         _ body: () async throws -> Void
@@ -1497,11 +1400,6 @@ final class AppStore {
         }
     }
 
-    /// Deletes a photo mapping and, when possible, removes the Skylight copies it
-    /// created. Apple Photos is never touched, so the Skylight album is the only
-    /// place the bridge put these photos. When Skylight cannot be reached, the
-    /// mapping is kept so the cleanup can be retried instead of stranding the
-    /// bridge-created copies untracked.
     func removePhotoMapping(_ mapping: PhotoMapping) async {
         guard !isConnecting, !isSyncing else {
             statusMessage = isSyncing
@@ -1513,9 +1411,7 @@ final class AppStore {
         guard let mappingIndex = configuration.photoMappings.firstIndex(where: {
             $0.id == mapping.id
         }) else { return }
-        // Disable and persist before any destructive remote call. If cleanup
-        // or the final save fails, the mapping remains visible and retryable,
-        // but it cannot recreate content that teardown already removed.
+        // Disable and persist before any destructive remote call.
         configuration.photoMappings[mappingIndex].enabled = false
         if mapping.sourceKind == .selectedPhotos {
             pendingSharedPhotoChanges.recordPortableMapping(
@@ -1574,9 +1470,6 @@ final class AppStore {
         await retireSharedPhotoMapping(mapping)
     }
 
-    /// Stores a locally generated display title without changing the selected
-    /// Photos assets. The next sync publishes it as the linked Skylight photo's
-    /// caption while keeping the local selection record cosmetic.
     func saveSelectedPhotoNames(_ names: [String: String], for mappingID: UUID) {
         guard !names.isEmpty,
               let index = configuration.photoMappings.firstIndex(where: { $0.id == mappingID }) else {
@@ -1623,9 +1516,6 @@ final class AppStore {
         return true
     }
 
-    /// Deletes a reminder mapping. Because the mapping can be two-way, the caller
-    /// chooses whether to also remove the synced items from Skylight, from Apple
-    /// Reminders, or from neither.
     func removeReminderMapping(
         _ mapping: ReminderListMapping,
         cleanup side: ReminderMappingCleanupSide
@@ -1716,9 +1606,6 @@ final class AppStore {
         }
     }
 
-    /// Disables Chore Chart sync for a mapping and cleans up what it created.
-    /// The mode chooses which side's chores to keep; the auto-created Apple
-    /// chore lists are removed whenever the Apple side is cleared.
     func removeChoreMapping(_ mapping: ChoreMapping, mode: ChoreTeardownMode) async {
         guard !isConnecting, !isSyncing else {
             statusMessage = isSyncing
@@ -1760,9 +1647,6 @@ final class AppStore {
         }
     }
 
-    /// Resolves the Apple Reminders list identifiers a chore mapping owns, using
-    /// each member link's stored list id and falling back to a title match for
-    /// links saved before the id was recorded.
     private func choreListIDs(for mapping: ChoreMapping) -> [String] {
         let lists = (try? remindersStore.lists()) ?? []
         var ids: [String] = []
@@ -1809,7 +1693,6 @@ final class AppStore {
                 try persistConfiguration()
             }
         } catch SkylightSessionManagerError.missingCredentials {
-            // Account setup is optional until the first sync.
         } catch {
             recordSourceError(error, area: .account)
         }
@@ -1818,9 +1701,6 @@ final class AppStore {
     @ObservationIgnored private var scheduledIntervalMinutes: Int?
 
     private func configureScheduler() {
-        // Every mapping edit autosaves, and each schedule call restarts the
-        // background countdown; reschedule only when the interval changed so
-        // edits cannot postpone the automatic sync indefinitely.
         let minutes = max(configuration.syncIntervalMinutes, 10)
         guard scheduledIntervalMinutes != minutes else { return }
         scheduledIntervalMinutes = minutes
@@ -1864,9 +1744,6 @@ final class AppStore {
         return hydrateUniqueDestinationIDs(from: state)
     }
 
-    /// Restores a destination from exact frame-scoped sync state before using
-    /// a title match. A title can identify a replacement album or list after
-    /// the original destination was renamed, so it is only a fallback.
     @discardableResult
     func hydrateUniqueDestinationIDs(from state: SyncState?) -> Bool {
         let frameID = configuration.account.frameID.trimmed
@@ -1903,9 +1780,6 @@ final class AppStore {
                 changed = true
                 continue
             }
-            // An intent with no live acknowledged record means the user chose
-            // “New”. A same-title destination belongs to the older intent and
-            // must not silently replace that choice.
             if intentID != nil { continue }
             let matches = skylightAlbums.filter {
                 $0.attributes.title?.localizedCaseInsensitiveCompare(
@@ -1963,8 +1837,6 @@ final class AppStore {
         return changed
     }
 
-    /// Removes a durable CloudKit retirement only after the disabled mapping
-    /// was saved remotely and the smaller pending configuration was persisted.
     func completePhotoMappingRetirement(_ mappingID: UUID) {
         let previous = configuration.pendingPhotoMappingRetirements
         configuration.pendingPhotoMappingRetirements.removeAll { $0.id == mappingID }
@@ -1980,11 +1852,7 @@ final class AppStore {
         }
     }
 
-    /// Hiding the Dock icon switches the app to the accessory activation
-    /// policy: menu bar extra and windows keep working, but the app leaves the
-    /// Dock and the Command-Tab switcher.
     private func applyDockIconPreference() {
-        // Mirror for AppDelegate, which needs the value before config loads.
         UserDefaults.standard.set(configuration.hideDockIcon, forKey: "hideDockIcon")
         guard let application = NSApp else { return }
         let policy: NSApplication.ActivationPolicy = configuration.hideDockIcon ? .accessory : .regular
@@ -2000,10 +1868,6 @@ final class AppStore {
         try LaunchAtLoginService.setEnabled(configuration.launchAtLogin)
     }
 
-    /// A permission request that ends with no recorded decision usually means
-    /// macOS refused to present the consent prompt at all. When the boot
-    /// configuration explains that refusal, replace the generic error with
-    /// the actionable diagnosis.
     private func reportBlockedConsentPromptIfNeeded(area: IntegrationArea) {
         guard let explanation = SystemSecurityDiagnostics.blockedConsentPromptExplanation() else {
             return

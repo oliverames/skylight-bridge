@@ -1,10 +1,6 @@
 import AppKit
 import SwiftUI
 
-/// Shared building blocks for the grouped-settings layout used across the app.
-/// The content areas use standard macOS grouped forms; Liquid Glass appears only
-/// in system chrome such as the toolbar and sidebar.
-
 enum AppVersion {
     static var description: String {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
@@ -14,9 +10,6 @@ enum AppVersion {
     }
 }
 
-/// Row status the macOS way: a small colored SF symbol plus secondary text
-/// (like System Settings), never a capsule chip that mimics a button. The
-/// neutral tone stays a quiet tag capsule for counts and mode labels only.
 struct StatusBadge: View {
     enum Tone {
         case neutral
@@ -56,7 +49,6 @@ struct StatusBadge: View {
     }
 }
 
-/// Section header with a bold title and a plain-language subtitle.
 struct SectionHeader: View {
     let title: String
     var subtitle: String? = nil
@@ -77,7 +69,6 @@ struct SectionHeader: View {
     }
 }
 
-/// "Tip" capsule with explanatory text, used as a section footer.
 struct TipFooter: View {
     let text: String
 
@@ -97,10 +88,6 @@ struct TipFooter: View {
     }
 }
 
-/// Standard layout for grouped-settings detail pages. TinyStart-style: cards
-/// stretch with the window and keep a fixed, modest gutter on each side —
-/// no centered max-width column, whose side margins would grow with the
-/// window.
 struct GroupedPageLayout: ViewModifier {
     func body(content: Content) -> some View {
         content
@@ -114,15 +101,10 @@ extension View {
     }
 }
 
-/// Permission row: title and detail on the left, status and the grant or
-/// refresh control on the right.
 struct AccessRow: View {
     let title: String
     let detail: String
     let isAuthorized: Bool
-    /// After the user denies access, macOS never shows the permission prompt
-    /// again, so "Allow Access" would silently do nothing. Callers pass the
-    /// System Settings privacy pane to link instead (e.g. "Privacy_Photos").
     var deniedPane: String? = nil
     var isDenied: Bool = false
     let action: () -> Void
@@ -158,8 +140,6 @@ struct AccessRow: View {
     }
 }
 
-/// Row for a configured mapping: leading icon, title and detail lines, then
-/// status, edit, enable, and overflow controls.
 struct MappingRow: View {
     let systemImage: String
     let title: String
@@ -191,9 +171,6 @@ struct MappingRow: View {
 
             Spacer(minLength: 12)
 
-            // System Settings row grammar: the switch carries the state (no
-            // redundant status text) and a single "…" menu holds the row's
-            // secondary actions, like the Wi-Fi known-networks list.
             Toggle("Enabled", isOn: $isEnabled)
                 .labelsHidden()
                 .toggleStyle(.switch)
@@ -221,7 +198,6 @@ struct MappingRow: View {
     }
 }
 
-/// Quiet placeholder row shown when a section has nothing configured yet.
 struct EmptyConfigurationRow: View {
     let text: String
 
@@ -233,8 +209,6 @@ struct EmptyConfigurationRow: View {
     }
 }
 
-/// Sheet footer with Cancel and a prominent confirm action, separated from the
-/// form by a divider.
 struct EditorFooter: View {
     let confirmTitle: String
     let canConfirm: Bool
@@ -259,7 +233,6 @@ struct EditorFooter: View {
     }
 }
 
-/// Binding wrapper that persists the configuration after every change.
 @MainActor
 func savingBinding(_ source: Binding<Bool>, onSet: @escaping @MainActor () -> Void) -> Binding<Bool> {
     Binding(

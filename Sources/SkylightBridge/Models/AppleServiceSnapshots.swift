@@ -17,7 +17,6 @@ enum ApplePhotosAuthorizationStatus: String, Sendable, Codable {
     case limited
     case unknown
 
-    /// User-facing wording; raw case names read as "Notdetermined" in the UI.
     var label: String {
         switch self {
         case .notDetermined: "Not requested"
@@ -105,7 +104,6 @@ enum AppleRemindersAuthorizationStatus: String, Sendable, Codable {
     case writeOnly
     case unknown
 
-    /// User-facing wording; raw case names read as "Writeonly" in the UI.
     var label: String {
         switch self {
         case .notDetermined: "Not requested"

@@ -54,8 +54,6 @@ struct NotesSyncView: View {
         .formStyle(.grouped)
         .groupedPageLayout()
         .navigationTitle(kind.label)
-        // Folders are read through Apple Events, so they are fetched when this
-        // page appears rather than held from launch.
         .task { await store.loadNotesFolders() }
         .confirmationDialog(
             "Remove the \(kind.label.lowercased()) folder link?",
@@ -112,8 +110,6 @@ struct NotesSyncView: View {
 
             Spacer(minLength: 12)
 
-            // The switch carries the state and the "…" menu holds edit, same
-            // row grammar as MappingRow.
             Toggle(
                 "Enabled",
                 isOn: enabledBinding
@@ -195,8 +191,6 @@ private struct NotesSelectionEditor: View {
     let loadNotes: (String) async -> Void
     let notesForFolder: (String) -> [AppleNoteSummarySnapshot]
     let onCancel: () -> Void
-    /// Present only when a folder is already linked, so the editor offers the
-    /// same unlink action as the row menu.
     let onRemove: (() -> Void)?
     let onSave: (NotesSelection) -> Bool
 
@@ -267,9 +261,6 @@ private struct NotesSelectionEditor: View {
                 ForEach(folders) { folder in
                     Text(folder.name).tag(folder.id)
                 }
-                // A folder saved earlier still has to appear in the list, or
-                // the picker would silently show no selection and saving would
-                // drop the link.
                 if let folderID = draft.folderID,
                    !folders.contains(where: { $0.id == folderID }) {
                     Text(draft.folderTitle ?? "Previously selected folder").tag(folderID)

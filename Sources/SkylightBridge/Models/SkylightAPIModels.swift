@@ -108,9 +108,6 @@ extension SkylightAPIError: LocalizedError {
         case .invalidUploadDestination:
             "Skylight returned an untrusted photo upload destination."
         case let .httpStatus(code, endpoint, body, method):
-            // Surface the structured validation detail (e.g. which field a 422
-            // rejected) so failures are diagnosable, while never echoing a raw
-            // body — auth endpoints reflect request secrets back in the body.
             SkylightAPIError.describeHTTPStatus(code: code, endpoint: endpoint, body: body, method: method)
         case .missingResponseBody:
             "Skylight returned an empty response where data was expected."
@@ -119,9 +116,6 @@ extension SkylightAPIError: LocalizedError {
         }
     }
 
-    /// Formats an HTTP failure, appending Skylight's JSON:API validation detail
-    /// when present. Only the structured `errors` payload is surfaced — a raw
-    /// body is never echoed, since auth endpoints reflect request secrets there.
     static func describeHTTPStatus(
         code: Int,
         endpoint: String,
@@ -138,16 +132,12 @@ extension SkylightAPIError: LocalizedError {
         return "\(prefix): \(trimmed)"
     }
 
-    /// Extracts a "field: message" summary from a JSON:API error body. Returns
-    /// nil for any shape that is not a recognizable validation payload (form
-    /// bodies, HTML, plain text), so non-validation responses stay redacted.
     private static func validationDetail(from body: String) -> String? {
         guard let data = body.data(using: .utf8),
               let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let errors = root["errors"] else {
             return nil
         }
-        // Rails/JSON:API validation: {"errors": {"field": ["message", …], …}}.
         if let byField = errors as? [String: Any] {
             let parts = byField.keys.sorted().compactMap { key -> String? in
                 let messages: [String]
@@ -162,7 +152,6 @@ extension SkylightAPIError: LocalizedError {
             }
             return parts.isEmpty ? nil : parts.joined(separator: "; ")
         }
-        // JSON:API array form: {"errors": [{"detail": "…"}, …]}.
         if let list = errors as? [[String: Any]] {
             let parts = list.compactMap { ($0["detail"] ?? $0["title"]) as? String }
             return parts.isEmpty ? nil : parts.joined(separator: "; ")
@@ -172,8 +161,6 @@ extension SkylightAPIError: LocalizedError {
 }
 
 extension DecodingError {
-    /// A human-readable summary naming the failed key and its coding path,
-    /// since `localizedDescription` collapses every case to a generic sentence.
     var fieldLevelDescription: String {
         func path(_ context: Context) -> String {
             let joined = context.codingPath.map(\.stringValue).joined(separator: ".")

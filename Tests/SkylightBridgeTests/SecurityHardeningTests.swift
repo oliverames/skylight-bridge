@@ -53,7 +53,6 @@ struct SecurityHardeningTests {
                 _ = try SkylightAPIClient.validatedUploadURL(value)
                 Issue.record("Expected upload destination to be rejected: \(value)")
             } catch is SkylightAPIError {
-                // Expected.
             }
         }
     }
@@ -83,8 +82,6 @@ struct SecurityHardeningTests {
         )
         #expect(validation.localizedDescription.contains("instance_date: must be blank"))
 
-        // A JSON error body that reflects a secret value is still not echoed,
-        // because only the `errors` envelope is read.
         let leaky = SkylightAPIError.httpStatus(
             code: 401,
             endpoint: "/oauth/token",
@@ -100,7 +97,6 @@ struct SecurityHardeningTests {
             _ = try MealPlanParser.parse("not a meal plan")
             Issue.record("Expected malformed meal content to be rejected")
         } catch is MealPlanParserError {
-            // Expected.
         } catch {
             Issue.record("Unexpected error: \(error)")
         }
@@ -114,7 +110,6 @@ struct SecurityHardeningTests {
             _ = try RecipeParser.parse(oversized)
             Issue.record("Expected oversized recipe to be rejected")
         } catch is RecipeParserError {
-            // Expected.
         } catch {
             Issue.record("Unexpected recipe error: \(error)")
         }
@@ -123,7 +118,6 @@ struct SecurityHardeningTests {
             _ = try MealPlanParser.parse(oversized)
             Issue.record("Expected oversized meal plan to be rejected")
         } catch is MealPlanParserError {
-            // Expected.
         } catch {
             Issue.record("Unexpected meal error: \(error)")
         }
@@ -143,7 +137,6 @@ struct SecurityHardeningTests {
             _ = try authenticator.open(AppConfiguration.self, from: tampered)
             Issue.record("Expected tampered local state to be rejected")
         } catch is LocalFileIntegrityError {
-            // Expected.
         }
     }
 
@@ -174,7 +167,6 @@ struct SecurityHardeningTests {
         )
         #expect(SystemSecurityDiagnostics.amfiDisablingBootArguments(in: "").isEmpty)
         #expect(SystemSecurityDiagnostics.amfiDisablingBootArguments(in: "-v keepsyms=1").isEmpty)
-        // A name that merely contains "amfi" must not match.
         #expect(SystemSecurityDiagnostics.amfiDisablingBootArguments(in: "notamfi=1 amfitest=1").isEmpty)
     }
 
@@ -196,14 +188,12 @@ struct SecurityHardeningTests {
             bundleIdentifier: "com.oliverames.SkylightBridge",
             bundlePath: "/Applications/Skylight Bridge.app"
         )
-        // Grants the three Apple sources the app uses, for its own bundle ID.
         #expect(script.contains("kTCCServiceReminders"))
         #expect(script.contains("kTCCServicePhotos"))
         #expect(script.contains("kTCCServiceAppleEvents"))
         #expect(script.contains("'com.apple.Notes'"))
         #expect(script.contains("'com.oliverames.SkylightBridge'"))
         #expect(script.contains("/Applications/Skylight Bridge.app"))
-        // Only ever grants (auth_value=2), never denies, and reloads tccd.
         #expect(script.contains("killall tccd"))
         #expect(!script.contains("DELETE"))
     }
@@ -359,8 +349,6 @@ struct SecurityHardeningTests {
             .attributesOfItem(atPath: scriptURL.path)[.posixPermissions] as? NSNumber
         #expect(permissions?.int16Value == 0o700)
 
-        // The copied command is what the user pastes. An interactive zsh
-        // expands "!" as a history event, so the command must not contain one.
         let command = SystemSecurityDiagnostics.permissionGrantCommand(forScriptAt: scriptURL)
         #expect(command.hasPrefix("bash '"))
         #expect(command.contains(scriptURL.path))

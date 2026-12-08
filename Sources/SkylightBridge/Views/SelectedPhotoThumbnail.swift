@@ -68,8 +68,6 @@ struct SelectedPhotoThumbnail: View {
     }
 
     private func cancel() {
-        // Invalidate callbacks already queued on the main actor as well as
-        // cancelling PhotoKit's outstanding work when a row leaves the screen.
         generation = UUID()
         if let requestID {
             PHImageManager.default().cancelImageRequest(requestID)

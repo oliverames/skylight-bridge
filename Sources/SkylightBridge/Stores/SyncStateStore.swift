@@ -59,9 +59,6 @@ actor SyncStateStore {
         try fileManager.setAttributes([.posixPermissions: 0o600], ofItemAtPath: fileURL.path)
     }
 
-    /// Removes only local identity links for a reminder mapping. This supports
-    /// “Remove Mapping Only” while signed out or offline because no Skylight or
-    /// Apple Reminders operation is required.
     func removeReminderMappingRecords(mappingID: UUID) throws {
         var state = try load()
         state.reminders.removeAll { $0.mappingID == mappingID }

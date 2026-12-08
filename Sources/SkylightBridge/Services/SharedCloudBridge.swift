@@ -18,9 +18,6 @@ enum SharedPreferencesApplicationError: Error, LocalizedError, Equatable {
     }
 }
 
-/// Connects the intentionally small CloudKit contract to macOS-only app
-/// configuration. Apple Notes, credentials, device IDs, local sync links, and
-/// activity never leave this Mac.
 @MainActor
 extension AppStore {
     var cloudSync: CloudSyncDriver {
@@ -262,8 +259,6 @@ extension AppStore {
                 contentFingerprint: ""
             ))
         }
-        // Keyed by frame and note, mirroring NoteSyncRecord.id, so links from
-        // another device are not re-imported as duplicates for this frame.
         let existingRecipeKeys = Set(state.notes.filter { $0.kind == .recipes }.map {
             "\($0.frameID):\($0.appleNoteID)"
         })
@@ -305,8 +300,6 @@ extension AppStore {
         return savePhotoMapping(mapping)
     }
 
-    /// Saves a photo mapping and mirrors only individual-photo changes to
-    /// CloudKit. Album and Favorites mappings are intentionally device-local.
     @discardableResult
     func savePhotoMapping(
         _ mapping: PhotoMapping,
@@ -373,9 +366,6 @@ extension AppStore {
         return true
     }
 
-    /// The shared package has no mapping-delete operation. Publish a newer
-    /// disabled record so existing and newly connected devices stop syncing
-    /// the retired mapping, while the local suppression set prevents reimport.
     func retireSharedPhotoMapping(_ mapping: PhotoMapping) async {
         guard !cloudSync.isRetryDelayed else { cloudSync.request(); return }
         do {
@@ -388,7 +378,6 @@ extension AppStore {
             }
             cloudSync.request()
         } catch is CancellationError {
-            // The durable pending retirement remains for the next refresh.
         } catch {
             recordSharediCloudFailure(error, savedLocally: true)
         }
@@ -479,9 +468,6 @@ extension AppStore {
         let resolvedPreferences: SharedPreferences
         if let remote = try await cloudPreferences.load() {
             let merged = localPreferences.merging(remote)
-            // A preference saved while this Mac was offline must be written
-            // back after the field-wise merge. Otherwise it would look
-            // correct locally but never reach the iPhone.
             resolvedPreferences = merged == remote
                 ? merged
                 : try await cloudPreferences.save(merged)
@@ -603,19 +589,6 @@ extension AppStore {
         sharedCloudOperationInProgress = true
     }
 
-    /// Takes the shared Cloud operation gate, but only while the apply window
-    /// is open.
-    ///
-    /// Waiting for the window from inside the gate inverts the two locks. A
-    /// teardown takes them the other way round: it sets `isSyncing` first and
-    /// then wants the gate, so a publish holding the gate and waiting on
-    /// `isSyncing` can never be satisfied. Holding the gate through that wait
-    /// also strands every unrelated Cloud operation, including a mapping
-    /// retirement that never touches the window at all.
-    ///
-    /// Waiting first and taking the gate second removes the cycle. The window
-    /// can still close between the two steps, so release the gate and start
-    /// over rather than proceeding across a sync.
     private func acquireSharedCloudOperationInApplyWindow() async throws {
         while true {
             try await waitForSharedPreferencesApplyWindow()
@@ -661,9 +634,6 @@ extension AppStore {
         }
     }
 
-    /// CloudKit requests can outlive the operation that launched them. Wait
-    /// for account and sync ownership before applying their result, rather
-    /// than dropping a user change or mutating a live sync configuration.
     private func waitForSharedPreferencesApplyWindow() async throws {
         while isConnecting || isSyncing {
             try Task.checkCancellation()
@@ -732,8 +702,6 @@ extension AppStore {
             }
 
             // PhotoKit can omit identifiers it cannot currently translate.
-            // Retain those intents for a later operation instead of spinning
-            // here or claiming that an unpublished change reached CloudKit.
             guard acknowledged.additions == pending.additions,
                   acknowledged.removals == pending.removals,
                   acknowledged.portableMappings == pending.portableMappings else {
@@ -871,9 +839,6 @@ extension AppStore {
         return (resolved, errors)
     }
 
-    /// A successful cloud save already merged the submitted operation. A
-    /// later remote operation may win. Apply it only if the user has not made
-    /// another edit while this request was suspended.
     func applyPublishedSelection(_ saved: SharedPhotoSelection, localIdentifier: String, pending: PendingSharedPhotoChanges) throws {
         let id = saved.mappingID
         for removing in [false, true] {
@@ -929,8 +894,6 @@ extension AppStore {
             let localIdentifiers = try sharedPhotoIdentifiers.localAssetIdentifiers(
                 for: activeCloudIdentifiers
             )
-            // The user may remove a mapping while either CloudKit or PhotoKit
-            // is resolving it. Do not re-add a mapping retired during an await.
             guard !configuration.retiredPhotoMappingIDs.contains(shared.id) else { continue }
 
             let previousMappings = configuration.photoMappings
@@ -1064,10 +1027,6 @@ extension AppStore {
 }
 
 extension SharedPhotoMapping {
-    /// Album IDs are scoped to one Skylight frame, while selected-photo
-    /// mappings are shared across devices without a frame field. Share the
-    /// human-readable title and portable settings only. The active Mac
-    /// resolves the destination from its frame-scoped sync state or title.
     static func portable(
         from mapping: PhotoMapping,
         modifiedByInstallationID: String
@@ -1118,8 +1077,6 @@ extension SharedPhotoMapping {
 
     func applyPortableFields(to mapping: inout PhotoMapping) {
         mapping.name = name
-        // Preserve the receiver's frame-scoped destination ID. A remote value
-        // may belong to a different frame and must never be imported.
         mapping.destinationAlbumTitle = destinationAlbumTitle
         mapping.removalPolicy = removalPolicy.localValue
         mapping.maximumLongEdge = maximumLongEdge

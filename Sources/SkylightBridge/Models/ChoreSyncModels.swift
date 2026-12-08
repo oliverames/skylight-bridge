@@ -61,9 +61,6 @@ struct ChoreAdoptionPair: Equatable, Sendable {
     let skylightID: String
 }
 
-/// How a chore mapping should be torn down when the user disables Chore Chart
-/// sync. Each mode names the side to *keep*; the other side's items are removed,
-/// and the auto-created Apple lists go with the Apple side.
 enum ChoreTeardownMode: String, CaseIterable, Sendable {
     case keepSkylight
     case keepReminders

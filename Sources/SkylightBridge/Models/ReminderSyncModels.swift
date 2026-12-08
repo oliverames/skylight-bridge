@@ -21,13 +21,8 @@ struct ReminderSyncLink: Equatable, Sendable {
     let skylightID: String
     let lastAppleModifiedAt: Date
     let lastSkylightModifiedAt: Date
-    // Last-synced field values, used to merge two-way edits field by field.
-    // Nil for records written before field-level merge existed.
     let baselineTitle: String?
     let baselineCompleted: Bool?
-    // Non-nil when Skylight deleted the item and the Apple side was spared.
-    // Such links plan no actions; the Apple reminder stays linked so it is
-    // not re-created on Skylight.
     let remoteSuppressedAt: Date?
 
     init(
@@ -80,7 +75,6 @@ enum ReminderSyncAction: Equatable, Sendable {
     case createApple(remoteID: String)
     case updateRemote(appleID: String, remoteID: String)
     case updateApple(appleID: String, remoteID: String)
-    // A two-way edit merged field by field, written to both sides.
     case merge(appleID: String, remoteID: String, title: String, isCompleted: Bool)
     case deleteRemote(remoteID: String)
     case deleteApple(appleID: String)

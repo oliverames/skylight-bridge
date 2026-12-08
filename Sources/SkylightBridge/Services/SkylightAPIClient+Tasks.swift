@@ -51,9 +51,7 @@ extension SkylightAPIClient {
         request: SkylightChoreRequest
     ) async throws -> SkylightResource<SkylightChoreAttributes> {
         if request.upForGrabs == true {
-            // The web client creates unassigned chores through create_multiple
-            // with a flat object, not a chores array. Issue #2 reports HTTP 422
-            // for an unassigned chore sent to the legacy single-create route.
+            // The web client creates unassigned chores through create_multiple with a flat object, not a chores array.
             let chores = try await createChores(frameID: frameID, request: request)
             guard chores.count == 1, let chore = chores.first else {
                 throw SkylightAPIError.invalidResponse
@@ -68,8 +66,6 @@ extension SkylightAPIClient {
         return response.data
     }
 
-    /// Creates one chore definition for its selected profiles, or one unassigned
-    /// chore. The endpoint does not take a batch of unrelated chore definitions.
     func createChores(
         frameID: String,
         request: SkylightChoreRequest
@@ -119,9 +115,6 @@ extension SkylightAPIClient {
         return response.data
     }
 
-    /// Deletes a chore. Recurring chores must be removed with `apply_to=all` to
-    /// clear the whole series; one-off chores reject that parameter (HTTP 400),
-    /// so the caller passes `applyToAll: false` for them.
     func deleteChore(frameID: String, choreID: String, applyToAll: Bool = true) async throws {
         try await sendWithoutResponse(
             method: "DELETE",

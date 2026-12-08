@@ -11,8 +11,6 @@ struct SkylightSessionManagerTests {
             password: "secret",
             accessToken: "access-token",
             refreshToken: "refresh-token"
-            // No fingerprint seeded: the revoke path stays off, so the test
-            // never touches the network.
         )
         let manager = SkylightSessionManager(credentials: store)
 
@@ -44,13 +42,10 @@ struct SkylightSessionManagerTests {
             try await manager.signOut()
             Issue.record("Expected sign-out to surface the Keychain failure")
         } catch {
-            // Expected.
         }
 
         let deleted = await store.deletedAccounts
         let state = await store.state
-        // Every secret was attempted despite the middle one failing, and the
-        // failed one stays present for a retry.
         #expect(deleted == ["email", "oauth-access-token", "oauth-refresh-token"])
         #expect(state["password"] == "secret")
     }

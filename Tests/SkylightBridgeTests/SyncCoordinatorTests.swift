@@ -98,7 +98,6 @@ struct SyncCoordinatorTests {
             _ = try await coordinator.sync(configuration: configuration)
             Issue.record("Expected remote recipe parsing to fail")
         } catch RecipeParserError.fieldTooLong {
-            // Expected: no Notes write may follow the parser limit.
         }
         #expect(await source.updatedBodiesByNoteID.isEmpty)
         #expect(await source.createdBodies.isEmpty)
@@ -387,7 +386,6 @@ struct SyncCoordinatorTests {
             _ = try await coordinator.sync(configuration: configuration)
             Issue.record("Expected the first conversion to fail")
         } catch CoordinatorStubError.unexpectedCall {
-            // Expected after the destination checkpoint.
         }
         let checkpoint = try await state.loadSyncState()
         #expect(checkpoint.photoAlbums.map(\.albumID) == ["created-album"])
@@ -628,8 +626,6 @@ struct SyncCoordinatorTests {
             return (photoSource.renderCount, try await state.loadSyncState())
         }
 
-        // State written before fingerprints existed renders once more, then
-        // records the fingerprint so later runs can skip the work.
         let upgrade = try await run(storedFingerprint: nil)
         #expect(upgrade.renders == 1)
         let fingerprint = try #require(upgrade.persisted.photos.first?.sourceFingerprint)
@@ -1811,7 +1807,6 @@ struct SyncCoordinatorTests {
             PhotoAlbumRecord(mappingID: mappingID, frameID: "frame-1", albumID: "album-1")
         ]
         let api = CoordinatorAPIStub()
-        // The user added a photo to this album on Skylight, so it is not empty.
         await api.configureAlbumMessages(["album-1": ["user-added-message"]])
         let state = CoordinatorStateStore(state: initial)
         let coordinator = makeCoordinator(api: api, reminders: [], state: state)
@@ -1896,7 +1891,6 @@ struct SyncCoordinatorTests {
             )
             Issue.record("Expected album inventory to fail")
         } catch CoordinatorStubError.unexpectedCall {
-            // Expected. The mapping owner can retry the purge.
         }
 
         #expect(try await state.loadSyncState().photoAlbums == initial.photoAlbums)
@@ -2681,14 +2675,11 @@ struct SyncCoordinatorTests {
         ]
         let state = CoordinatorStateStore(state: initialState)
 
-        // The recurring item was deleted on Skylight; the Apple reminder and
-        // its record survive with a suppression marker.
         _ = try await coordinatorSyncingRecurringReminders(
             api: api, state: state, mappingID: mappingID,
             reminders: [recurringReminder(id: "apple-recur", title: "Item")],
             now: fixedNow
         )
-        // The next run plans nothing: no re-creation, no deletion.
         _ = try await coordinatorSyncingRecurringReminders(
             api: api, state: state, mappingID: mappingID,
             reminders: [recurringReminder(id: "apple-recur", title: "Item")],
@@ -2734,8 +2725,6 @@ struct SyncCoordinatorTests {
             now: fixedNow
         )
 
-        // An edit on Apple after the suppression lifts it and pushes a fresh
-        // copy to Skylight.
         _ = try await coordinatorSyncingRecurringReminders(
             api: api, state: state, mappingID: mappingID,
             reminders: [
@@ -2817,9 +2806,6 @@ struct SyncCoordinatorTests {
             )
         }
 
-        // The stale completed occurrence rolled forward into two fresh
-        // occurrences of the same series (same due date) plus an unrelated
-        // second reminder with the same title but its own schedule.
         let choreSource = CoordinatorChoreReminderSource(reminders: [
             reminder("apple-old-completed", completed: true, due: today),
             reminder("apple-duplicate-a", completed: false, due: nextDay),
@@ -2909,8 +2895,6 @@ struct SyncCoordinatorTests {
         stateValue.photos = [recordA, recordB]
         let state = CoordinatorStateStore(state: stateValue)
 
-        // Mapping A's source is now empty, so its record enters the removal
-        // pass; mapping B still syncs the same shared message.
         let photoSource = CoordinatorPhotoSource(collections: [
             "col-a": [],
             "col-b": [photoAsset(id: "asset-b")]
@@ -3113,8 +3097,6 @@ struct SyncCoordinatorTests {
 
         let persisted = try await state.loadSyncState()
 
-        // Every asset matches its fingerprint, so the run neither renders
-        // nor writes per photo; only domain-end bookkeeping saves remain.
         #expect(photoSource.renderCount == 0)
         #expect(await state.saveCount < assets.count)
         #expect(persisted.photos.count == assets.count)
@@ -3263,7 +3245,6 @@ struct SyncCoordinatorTests {
             )
             Issue.record("Expected list deletion to fail")
         } catch CoordinatorStubError.unexpectedCall {
-            // Expected. AppStore keeps the mapping, so the list deletion retries.
         }
     }
 
@@ -3493,7 +3474,6 @@ struct SyncCoordinatorTests {
         #expect(requests.last?.mealCategoryID == "category-dinner")
         #expect(persisted.notes.first?.autoCategoryID == "category-dinner")
 
-        // The retrofit is one-time: a second sync plans nothing.
         let second = try await coordinator.sync(configuration: configuredRecipes())
         #expect(second.recipes.planned == 0)
     }
@@ -3507,8 +3487,6 @@ struct SyncCoordinatorTests {
         await api.configureMealCategories(breakfastAndDinnerCategories)
         let notesSource = CoordinatorNotesSource(notes: [note])
         let state = CoordinatorStateStore()
-        // The classifier is present but returns nothing, standing in for a
-        // model call that failed; the push falls back to the first category.
         let classifier = StubRecipeClassifier(result: nil)
         let coordinator = makeCoordinator(
             api: api,
@@ -3531,8 +3509,6 @@ struct SyncCoordinatorTests {
         let plaintext = "Tacos\n\nIngredients\n- Shells\n\nInstructions\n1. Fill"
         let note = recipeNote(id: "note-1", plaintext: plaintext)
         var initial = SyncState()
-        // A pre-1.4.1 push cached the fallback (first) category as if the
-        // model chose it, so the retrofit never fired.
         initial.notes = [recipeSyncRecord(
             noteID: "note-1",
             contentHash: sha(plaintext),
@@ -3568,8 +3544,6 @@ struct SyncCoordinatorTests {
         #expect(persisted.notes.first?.autoCategoryID == "category-dinner")
         #expect(persisted.recipeFallbackCacheClearedFrameIDs.contains("frame-1"))
 
-        // The repair is one-time: the reclassified category survives the
-        // next sync even though it now matches nothing new.
         let second = try await coordinator.sync(configuration: configuredRecipes())
         #expect(second.recipes.planned == 0)
     }
@@ -4185,8 +4159,6 @@ private actor CoordinatorNotesSource: NotesSyncSource {
         )
     }
 
-    // Approximates how Apple Notes renders bridge-written HTML back to the
-    // plaintext the parser reads on the next sync cycle.
     private static func plaintext(fromBodyHTML body: String) -> String {
         body
             .replacingOccurrences(of: "<div><br></div>", with: "\u{0}")
@@ -4214,8 +4186,6 @@ private actor CoordinatorNotesSource: NotesSyncSource {
 
 private actor CoordinatorImageConverter: SyncImageConverting {
     let convertedAssetID: String?
-    // Dedup tags carry a 12-character hex prefix of this hash, so tests that
-    // exercise tag matching need hex; the default keeps older tests readable.
     let sha256: String
     let sha256ByAssetID: [String: String]
     private var failuresBeforeSuccess: Int
@@ -4593,8 +4563,6 @@ private actor CoordinatorAPIStub: SkylightSyncAPI {
    func requestUploadURL(ext: String, frameIDs: [String], caption: String?) async throws -> SkylightUploadURLAttributes {
         let messageID = "message-\(uploadCount + 1)"
         uploadedMessages.append((id: messageID, caption: caption))
-        // SkylightUploadURLAttributes has no memberwise initializer (its
-        // CodingKeys map snake_case fields), so build one through JSON.
         let payload = """
         {"url":"https://bridge-uploads.s3.amazonaws.com/presigned","message_ids":["\(messageID)"]}
         """
@@ -4657,7 +4625,6 @@ private actor CoordinatorAPIStub: SkylightSyncAPI {
     }
     func getMessage(frameID: String, messageID: String) async throws -> SkylightResource<SkylightPhotoMessageAttributes> {
         guard let message = uploadedMessages.first(where: { $0.id == messageID }) else {
-            // The normal post-PUT processing window: not queryable yet.
             throw SkylightAPIError.httpStatus(code: 404, endpoint: "messages", body: "")
         }
         return SkylightResource(
@@ -4693,7 +4660,6 @@ private actor CoordinatorAPIStub: SkylightSyncAPI {
             request: request,
             revision: "rev-update-\(calls.updatedRecipes)"
         )
-        // Mirror the live API: later listRecipes calls return the new revision.
         if let index = recipes.firstIndex(where: { $0.id == recipeID }) {
             recipes[index] = updated
         }

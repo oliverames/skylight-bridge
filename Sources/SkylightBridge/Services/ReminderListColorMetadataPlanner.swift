@@ -10,9 +10,6 @@ enum ReminderListColorMetadataAction: Equatable, Sendable {
     case updateApple(color: String)
 }
 
-/// Plans color changes for valid color values. Clearing a color is deliberately
-/// not attempted because the Skylight API does not document a clear operation
-/// for its optional color field.
 enum ReminderListColorMetadataPlanner {
     static func plan(
         appleColor: String?,

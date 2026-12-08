@@ -1,10 +1,6 @@
 import EventKit
 import Foundation
 
-/// A recurrence rule in the shape both sides of the chores sync can agree on.
-/// Skylight stores RRULE strings in `recurrence_set`; EventKit wants
-/// `EKRecurrenceRule`. This is the lossless middle: anything that parses into
-/// it round-trips back out in a stable canonical form via `format`.
 struct ParsedRecurrenceRule: Equatable, Sendable {
     enum Frequency: String, Sendable, CaseIterable {
         case daily = "DAILY"
@@ -32,10 +28,6 @@ struct ParsedRecurrenceRule: Equatable, Sendable {
     var count: Int?
 }
 
-/// Converts between RRULE strings and `EKRecurrenceRule`. Parsing is strict:
-/// any component this type does not understand throws instead of being
-/// dropped, because a silently narrowed rule would be written back to the
-/// other side and destroy the original schedule.
 enum RecurrenceRuleConverter {
     enum ConversionError: Error, Equatable {
         case malformed(String)
@@ -84,8 +76,6 @@ enum RecurrenceRuleConverter {
             case "BYDAY":
                 for token in value.split(separator: ",") {
                     guard let day = ParsedRecurrenceRule.Weekday(rawValue: String(token)) else {
-                        // Ordinal prefixes like "2TU" or "-1FR" land here; they
-                        // are representable in EventKit but out of scope for v1.
                         throw ConversionError.unsupportedComponent("BYDAY=\(token)")
                     }
                     byDays.append(day)
@@ -120,10 +110,7 @@ enum RecurrenceRuleConverter {
         }
 
         guard let frequency else { throw ConversionError.malformed(rrule) }
-        // RFC 5545 forbids UNTIL and COUNT in one rule. EventKit could hold
-        // only one of them, so accepting both would silently drop COUNT and
-        // narrow the schedule; throwing degrades to recurrenceUnsupported
-        // instead, which both sync directions already fence off.
+        // RFC 5545 forbids UNTIL and COUNT in one rule.
         if until != nil, count != nil {
             throw ConversionError.unsupportedComponent("COUNT together with UNTIL")
         }
@@ -138,8 +125,7 @@ enum RecurrenceRuleConverter {
         )
     }
 
-    /// Canonical form: fixed component order, no "RRULE:" prefix, INTERVAL
-    /// always present. Used for fingerprints, so it must be deterministic.
+    // Used for fingerprints, so it must be deterministic.
     static func format(_ rule: ParsedRecurrenceRule) -> String {
         var components = [
             "FREQ=\(rule.frequency.rawValue)",
@@ -268,11 +254,6 @@ enum RecurrenceRuleConverter {
         }
     }
 
-    /// UNTIL appears both as a bare date ("20260731") and as a UTC timestamp
-    /// ("20260731T235959Z") in the wild; accept both. A bare date means the
-    /// whole final day (RFC 5545), so it becomes 23:59:59 in the local time
-    /// zone rather than UTC midnight, which would cut off that day's
-    /// occurrences for any event later in the day.
     private static func parseUntilDate(_ value: String) -> Date? {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")

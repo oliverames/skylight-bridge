@@ -12,16 +12,10 @@ enum NavigationSection: String, CaseIterable, Identifiable, Sendable {
 
     var id: Self { self }
 
-    /// Sync-source sections, shown as the top sidebar group.
     static let sources: [NavigationSection] = [
         .overview, .photos, .reminders, .chores, .recipes
-        // .meals is hidden while unfinished. FeatureFlags.mealSyncEnabled keeps
-        // the sync engine off in lockstep; re-enable both together.
     ]
 
-    /// Account and configuration sections, shown as the lower sidebar group.
-    /// Bringing these into the main window keeps everything, including sign-in,
-    /// in one place instead of a separate Settings pane.
     static let configuration: [NavigationSection] = [
         .account, .sync, .activity, .diagnostics
     ]

@@ -72,9 +72,6 @@ if ! is_newer_appcast_build "$BUILD_NUMBER" "$CURRENT_BUILD"; then
   exit 1
 fi
 
-# Verify the DMG actually carries the version being published, so a hand-run
-# invocation cannot attach the wrong version to a signed enclosure. Detach on
-# every exit path; this runs before the global cleanup trap is the only trap.
 MOUNT_DIR="$(mktemp -d)"
 verify_dmg_version() {
   if ! hdiutil attach -readonly -nobrowse -mountpoint "$MOUNT_DIR" "$DMG_PATH" >/dev/null; then

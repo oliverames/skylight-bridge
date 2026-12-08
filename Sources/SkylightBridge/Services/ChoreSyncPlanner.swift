@@ -134,12 +134,6 @@ enum ChoreSyncPlanner {
            }
        }
 
-        // When a recurring chore rolls to a new day without being completed on
-        // either side, Skylight advances the occurrence's start date but the
-        // Apple reminder keeps its old due date. The content-change checks
-        // above don't cover the due date, so the Apple reminder would stay
-        // stale. Detect the drift and push an update so the Apple reminder
-        // reflects the current day.
         if !appleContentChanged, !remoteContentChanged,
            direction != .appleToSkylight,
            let remoteStart = remote.startDate,
@@ -149,10 +143,6 @@ enum ChoreSyncPlanner {
             result.append(.updateApple(appleID: apple.id, seriesID: remote.id))
         }
 
-        // A status the server added after this build decodes as nil, and an
-        // omitted field always could be nil. Either way it carries no
-        // information: reconciling completions against it would push the same
-        // write on every run. Content updates above still flow.
         guard let todayStatus = remote.todayStatus else {
             return result
         }
@@ -189,8 +179,6 @@ enum ChoreSyncPlanner {
         if apple.isCompleted { return true }
         guard apple.recurrence != nil || apple.recurrenceUnsupported,
               let due = apple.dueDate else { return false }
-        // Keep evidence after baselineDueDate advances to the next occurrence.
-        // A title edit does not reopen it; a due-date rewind or new day does.
         if link.baselineCompletedInstanceDate == today,
            link.acknowledgedAdvanceDueDate == due { return true }
         let tomorrow = calendar.date(byAdding: .day, value: 1, to: todayDate) ?? .distantFuture

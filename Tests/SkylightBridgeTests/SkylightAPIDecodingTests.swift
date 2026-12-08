@@ -155,8 +155,6 @@ struct SyncStateDecodingTests {
 
     @Test("Records missing later-added fields still decode with defaults")
     func decodesRecordsWithMissingNewerFields() throws {
-        // Simulates a state file written before newer per-record fields
-        // existed: only identity fields are present.
         let json = #"""
         {
           "photos": [{"mappingID":"11111111-1111-1111-1111-111111111111","appleAssetID":"asset-1"}],
