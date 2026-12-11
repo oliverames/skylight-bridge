@@ -22,8 +22,9 @@ for arg in "$@"; do
 done
 set -- ${args[@]+"${args[@]}"}
 case "$DRY_RUN" in
-  1|true|TRUE|yes|YES) DRY_RUN=1 ;;
-  *) DRY_RUN=0 ;;
+  1|true|TRUE|True|yes|YES) DRY_RUN=1 ;;
+  0|false|FALSE|False|no|NO) DRY_RUN=0 ;;
+  *) echo "Error: unrecognized DRY_RUN value '$DRY_RUN' (use 1/0, true/false, or yes/no)." >&2; exit 64 ;;
 esac
 
 if (( $# < 2 )); then
@@ -34,9 +35,6 @@ release="$1"
 shift
 
 export PATH="$HOME/.local/bin:$PATH"
-for tool in sentry-cli op python3 dwarfdump; do
-  command -v "$tool" >/dev/null || { echo "Error: $tool not on PATH." >&2; exit 1; }
-done
 for dsym in "$@"; do
   [[ -d "$dsym/Contents/Resources/DWARF" ]] || { echo "Error: not a dSYM bundle: $dsym" >&2; exit 1; }
 done
@@ -56,6 +54,9 @@ if [[ "$DRY_RUN" == "1" ]]; then
   echo "[dry-run] would run: sentry-cli releases finalize $release"
   exit 0
 fi
+for tool in sentry-cli op python3 dwarfdump; do
+  command -v "$tool" >/dev/null || { echo "Error: $tool not on PATH." >&2; exit 1; }
+done
 SENTRY_AUTH_TOKEN="$(op read "$TOKEN_REF" 2>/dev/null)" || { echo "Error: cannot read $TOKEN_REF" >&2; exit 1; }
 [[ -n "$SENTRY_AUTH_TOKEN" ]] || { echo "Error: $TOKEN_REF is empty" >&2; exit 1; }
 export SENTRY_AUTH_TOKEN SENTRY_ORG SENTRY_PROJECT
