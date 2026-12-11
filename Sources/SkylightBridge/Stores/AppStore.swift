@@ -1314,7 +1314,7 @@ final class AppStore {
             ))
         } catch {
             lastSyncFailed = true
-            let syncFailureMessage = syncFailureBreadcrumbMessage(for: error)
+            let syncFailureMessage = Self.syncFailureBreadcrumbMessage(for: error)
             CrashReporting.breadcrumbLimited(.sync, syncFailureMessage, key: "\(syncFailureMessage)", every: 3_600)
             CrashReporting.report(.sync, "Sync failed", error: error)
             statusMessage = "Sync failed: \(error.localizedDescription)"
@@ -1333,7 +1333,7 @@ final class AppStore {
     }
 
     // Fixed messages only: SyncCoordinatorError payloads (IDs, titles) never leave this switch.
-    private func syncFailureBreadcrumbMessage(for error: any Error) -> StaticString {
+    static func syncFailureBreadcrumbMessage(for error: any Error) -> StaticString {
         guard let coordinatorError = error as? SyncCoordinatorError else { return "Sync failed" }
         switch coordinatorError {
         case .missingFrameID:
