@@ -1216,6 +1216,7 @@ final class AppStore {
             processLock = try ProcessSyncLock.acquire()
         } catch {
             CrashReporting.breadcrumbLimited(.sync, "Sync skipped: process lock unavailable", key: "sync-skipped-process-lock-unavailable", every: 3_600)
+            CrashReporting.report(.sync, "Sync skipped: process lock unavailable", error: error)
             recordSourceError(error, area: .system)
             return
         }
@@ -1257,12 +1258,23 @@ final class AppStore {
         }
 
         var appliedThisRun = 0
+        var syncFailurePhase: SyncFailurePhase = .beforeApply
         do {
            try persistConfiguration()
            let client = try await sessionManager.client(configuration: configuration.account)
             // Apple Events need a live target process, so launch Notes first.
             if syncConfiguration.recipeSelection.enabled || syncConfiguration.mealSelection.enabled {
-                try? await launchNotesIfNeeded()
+                do {
+                    try await launchNotesIfNeeded()
+                } catch {
+                    CrashReporting.breadcrumbLimited(.sync, "Sync continued after Notes launch failed", key: "sync-notes-launch-failed", every: 3_600)
+                    CrashReporting.report(.sync, "Sync continued after Notes launch failed", error: error)
+                    appendActivity(.init(
+                        level: .warning,
+                        area: .system,
+                        message: "Could not launch Apple Notes before sync. Sync continued; Notes sources may fail."
+                    ))
+                }
             }
             await importSharedSyncState()
             let coordinator = SyncCoordinator.live(
@@ -1272,6 +1284,7 @@ final class AppStore {
             )
             CrashReporting.breadcrumb(.sync, "Sync started")
             let summary = try await coordinator.sync(configuration: syncConfiguration)
+            syncFailurePhase = summary.dryRun ? .afterPreview : .afterApply
             CrashReporting.breadcrumb(.sync, "Sync finished", counts: [
                 "planned": summary.totalPlanned, "applied": summary.totalApplied,
             ])
@@ -1302,9 +1315,18 @@ final class AppStore {
             ))
         } catch let error as DecodingError {
             lastSyncFailed = true
-            CrashReporting.breadcrumbLimited(.sync, "Sync failed decoding local data", key: "sync-failed-decoding", every: 3_600)
-            CrashReporting.report(.sync, "Sync failed decoding local data", error: error)
-            statusMessage = "Sync failed: could not decode local data (\(error.fieldLevelDescription))."
+            let syncFailureMessage: StaticString = syncFailurePhase == .beforeApply
+                ? "Sync failed decoding local data"
+                : Self.syncFailureBreadcrumbMessage(for: error, phase: syncFailurePhase)
+            CrashReporting.breadcrumbLimited(.sync, syncFailureMessage, key: "\(syncFailureMessage)", every: 3_600)
+            CrashReporting.report(
+                .sync,
+                syncFailurePhase == .beforeApply ? "Sync failed decoding local data" : Self.syncFailureReportMessage(phase: syncFailurePhase),
+                error: error
+            )
+            statusMessage = syncFailurePhase == .beforeApply
+                ? "Sync failed: could not decode local data (\(error.fieldLevelDescription))."
+                : Self.syncFailureStatusMessage(for: error, phase: syncFailurePhase)
             appendActivity(.init(
                 level: .error,
                 area: .system,
@@ -1313,10 +1335,10 @@ final class AppStore {
             ))
         } catch {
             lastSyncFailed = true
-            let syncFailureMessage = Self.syncFailureBreadcrumbMessage(for: error)
+            let syncFailureMessage = Self.syncFailureBreadcrumbMessage(for: error, phase: syncFailurePhase)
             CrashReporting.breadcrumbLimited(.sync, syncFailureMessage, key: "\(syncFailureMessage)", every: 3_600)
-            CrashReporting.report(.sync, "Sync failed", error: error)
-            statusMessage = "Sync failed: \(error.localizedDescription)"
+            CrashReporting.report(.sync, Self.syncFailureReportMessage(phase: syncFailurePhase), error: error)
+            statusMessage = Self.syncFailureStatusMessage(for: error, phase: syncFailurePhase)
             appendActivity(.init(
                 level: .error,
                 area: .system,
@@ -1329,6 +1351,12 @@ final class AppStore {
             isSyncing = false
             presentSupportPromptIfEarned(applying: appliedThisRun)
         }
+    }
+
+    enum SyncFailurePhase: Equatable, Sendable {
+        case beforeApply
+        case afterApply
+        case afterPreview
     }
 
     // Fixed messages only: SyncCoordinatorError payloads (IDs, titles) never leave this switch.
@@ -1349,6 +1377,39 @@ final class AppStore {
         case .missingNotesFolder, .missingMealCategory, .invalidMealCategory,
              .unsupportedMealDay, .invalidMealReference:
             return "Sync failed: recipes/meals"
+        }
+    }
+
+    static func syncFailureBreadcrumbMessage(for error: any Error, phase: SyncFailurePhase) -> StaticString {
+        switch phase {
+        case .afterApply:
+            return "Sync applied, refresh failed"
+        case .afterPreview:
+            return "Sync preview finished, refresh failed"
+        case .beforeApply:
+            return syncFailureBreadcrumbMessage(for: error)
+        }
+    }
+
+    static func syncFailureReportMessage(phase: SyncFailurePhase) -> StaticString {
+        switch phase {
+        case .afterApply:
+            return "Sync applied, refresh failed"
+        case .afterPreview:
+            return "Sync preview finished, refresh failed"
+        case .beforeApply:
+            return "Sync failed"
+        }
+    }
+
+    static func syncFailureStatusMessage(for error: any Error, phase: SyncFailurePhase) -> String {
+        switch phase {
+        case .afterApply:
+            return "Sync applied, refresh failed."
+        case .afterPreview:
+            return "Sync preview finished, refresh failed."
+        case .beforeApply:
+            return "Sync failed: \(error.localizedDescription)"
         }
     }
 
