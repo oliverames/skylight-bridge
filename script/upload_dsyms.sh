@@ -1,13 +1,33 @@
 #!/usr/bin/env bash
-# Usage: script/upload_dsyms.sh RELEASE_NAME DSYM [DSYM ...]
+# Usage: script/upload_dsyms.sh [--dry-run] RELEASE_NAME DSYM [DSYM ...]
+#   --dry-run (or DRY_RUN=1): print commands that would run; execute nothing.
 set -euo pipefail
 
 SENTRY_ORG=ames-consulting-llc
 SENTRY_PROJECT=skylight-bridge
-TOKEN_REF='op://Development/PingWarden Sentry API Token/credential'
+TOKEN_REF="${SENTRY_TOKEN_REFERENCE:-op://Development/PingWarden Sentry API Token/credential}"
+
+DRY_RUN="${DRY_RUN:-0}"
+args=()
+for arg in "$@"; do
+  case "$arg" in
+    --dry-run) DRY_RUN=1 ;;
+    -h|--help)
+      echo "usage: $(basename "$0") [--dry-run] RELEASE_NAME DSYM [DSYM ...]"
+      echo "  --dry-run   print commands that would run; execute none (or set DRY_RUN=1)"
+      exit 0
+      ;;
+    *) args+=("$arg") ;;
+  esac
+done
+set -- ${args[@]+"${args[@]}"}
+case "$DRY_RUN" in
+  1|true|TRUE|yes|YES) DRY_RUN=1 ;;
+  *) DRY_RUN=0 ;;
+esac
 
 if (( $# < 2 )); then
-  echo "usage: $(basename "$0") RELEASE_NAME DSYM [DSYM ...]" >&2
+  echo "usage: $(basename "$0") [--dry-run] RELEASE_NAME DSYM [DSYM ...] (or set DRY_RUN=1)" >&2
   exit 64
 fi
 release="$1"
@@ -20,6 +40,22 @@ done
 for dsym in "$@"; do
   [[ -d "$dsym/Contents/Resources/DWARF" ]] || { echo "Error: not a dSYM bundle: $dsym" >&2; exit 1; }
 done
+if [[ "$DRY_RUN" == "1" ]]; then
+  echo "[dry-run] org=$SENTRY_ORG project=$SENTRY_PROJECT release=$release (nothing will be executed)"
+  echo "[dry-run] would run: SENTRY_AUTH_TOKEN=\"\$(op read '$TOKEN_REF' 2>/dev/null)\"; export SENTRY_AUTH_TOKEN SENTRY_ORG SENTRY_PROJECT"
+  for dsym in "$@"; do
+    for dwarf in "$dsym"/Contents/Resources/DWARF/*; do
+      echo "[dry-run] would run: sentry-cli debug-files check $dwarf"
+      echo "[dry-run] would run: dwarfdump --uuid $dwarf | awk '{print tolower(\$2)}'  # collect UUIDs"
+    done
+    echo "[dry-run] would run: sentry-cli debug-files upload --wait $dsym"
+  done
+  echo "[dry-run] would run: python3 - <uuids>  # Sentry API network check (GET https://us.sentry.io/api/0/projects/$SENTRY_ORG/$SENTRY_PROJECT/files/dsyms/?query=<uuid>)"
+  echo "[dry-run] would run: sentry-cli releases new $release"
+  echo "[dry-run] would run: sentry-cli releases set-commits $release --auto || true"
+  echo "[dry-run] would run: sentry-cli releases finalize $release"
+  exit 0
+fi
 SENTRY_AUTH_TOKEN="$(op read "$TOKEN_REF" 2>/dev/null)" || { echo "Error: cannot read $TOKEN_REF" >&2; exit 1; }
 [[ -n "$SENTRY_AUTH_TOKEN" ]] || { echo "Error: $TOKEN_REF is empty" >&2; exit 1; }
 export SENTRY_AUTH_TOKEN SENTRY_ORG SENTRY_PROJECT
