@@ -283,4 +283,40 @@ struct DiagnosticsPrivacyTests {
         #expect(message == "Sync failed")
         #expect(!message.contains("SENTINEL-OTHER-ERROR-XYZ"))
     }
+
+    // Post-apply refresh/persist failures must not be labeled "Sync failed":
+    // the coordinator already landed its changes. The after-apply and
+    // after-preview messages are fixed literals, so no error payload (title,
+    // localized text) may appear in the breadcrumb, report, or status text.
+    // Before-apply delegates to the pinned templates above; its status text
+    // keeps the pre-existing local-only localized description.
+    @Test
+    @MainActor
+    func syncFailurePhaseMessagesLabelPostApplyFailuresDistinctly() {
+        let coordinatorError = SyncCoordinatorError.ambiguousPhotoDestination("SENTINEL-TITLE-XYZ")
+        let otherError = NSError(domain: "test", code: 1, userInfo: [NSLocalizedDescriptionKey: "SENTINEL-OTHER-ERROR-XYZ"])
+        for error in [coordinatorError, otherError] as [any Error] {
+            let appliedBreadcrumb = "\(AppStore.syncFailureBreadcrumbMessage(for: error, phase: .afterApply))"
+            #expect(appliedBreadcrumb == "Sync applied, refresh failed")
+            #expect("\(AppStore.syncFailureReportMessage(phase: .afterApply))" == "Sync applied, refresh failed")
+            let appliedStatus = AppStore.syncFailureStatusMessage(for: error, phase: .afterApply)
+            #expect(appliedStatus == "Sync applied, refresh failed.")
+
+            let previewBreadcrumb = "\(AppStore.syncFailureBreadcrumbMessage(for: error, phase: .afterPreview))"
+            #expect(previewBreadcrumb == "Sync preview finished, refresh failed")
+            #expect("\(AppStore.syncFailureReportMessage(phase: .afterPreview))" == "Sync preview finished, refresh failed")
+            let previewStatus = AppStore.syncFailureStatusMessage(for: error, phase: .afterPreview)
+            #expect(previewStatus == "Sync preview finished, refresh failed.")
+
+            for message in [appliedBreadcrumb, previewBreadcrumb, appliedStatus, previewStatus] {
+                #expect(!message.contains("SENTINEL-TITLE-XYZ"), "\(message) leaked payload")
+                #expect(!message.contains("SENTINEL-OTHER-ERROR-XYZ"), "\(message) leaked payload")
+            }
+        }
+
+        #expect("\(AppStore.syncFailureBreadcrumbMessage(for: coordinatorError, phase: .beforeApply))" == "Sync failed: photos")
+        #expect("\(AppStore.syncFailureBreadcrumbMessage(for: otherError, phase: .beforeApply))" == "Sync failed")
+        #expect("\(AppStore.syncFailureReportMessage(phase: .beforeApply))" == "Sync failed")
+        #expect(AppStore.syncFailureStatusMessage(for: SyncCoordinatorError.missingFrameID, phase: .beforeApply).hasPrefix("Sync failed: "))
+    }
 }
