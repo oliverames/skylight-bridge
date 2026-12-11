@@ -465,6 +465,7 @@ final class AppStore {
     private func autoSync() {
         guard syncConfiguration.hasEnabledSync, !isSyncing else { return }
         guard isSkylightConnected else {
+            CrashReporting.breadcrumb(.sync, "Sync skipped: not connected")
             statusMessage = "Mapping saved. Sign in to Skylight to start syncing."
             appendActivity(.init(
                 level: .warning,
@@ -1044,6 +1045,7 @@ final class AppStore {
         ) else { return }
         isConnecting = true
         defer { isConnecting = false }
+        CrashReporting.breadcrumb(.account, "Account restore started")
 
         do {
             let previousFrameID = configuration.account.frameID
@@ -1071,8 +1073,11 @@ final class AppStore {
             statusMessage = "Connected to Skylight."
             connectionError = nil
             lastSyncFailed = false
+            CrashReporting.breadcrumb(.account, "Account restore finished")
         } catch SkylightSessionManagerError.missingCredentials {
+            CrashReporting.breadcrumb(.account, "Account restore skipped: missing credentials")
         } catch {
+            CrashReporting.breadcrumb(.account, "Account restore failed")
             CrashReporting.report(.account, "Account restore failed", error: error)
             recordSourceError(error, area: .account)
         }
@@ -1211,6 +1216,7 @@ final class AppStore {
         do {
             processLock = try ProcessSyncLock.acquire()
         } catch {
+            CrashReporting.breadcrumb(.sync, "Sync skipped: process lock unavailable")
             recordSourceError(error, area: .system)
             return
         }
@@ -1220,6 +1226,7 @@ final class AppStore {
             await restoreAccountConnection()
         }
         guard isSkylightConnected else {
+            CrashReporting.breadcrumb(.sync, "Sync skipped: not connected")
             statusMessage = "Sign in to Skylight to sync."
             return
         }
@@ -1228,6 +1235,7 @@ final class AppStore {
         let syncFrameID = syncConfiguration.account.frameID.trimmed
         let syncTimeZone = timeZone(forFrameID: syncFrameID)
         guard syncConfiguration.hasEnabledSync else {
+            CrashReporting.breadcrumb(.sync, "Sync skipped: no sources enabled")
             statusMessage = "No sources are enabled."
             appendActivity(.init(
                 level: .warning,
@@ -1295,6 +1303,7 @@ final class AppStore {
             ))
         } catch let error as DecodingError {
             lastSyncFailed = true
+            CrashReporting.breadcrumbLimited(.sync, "Sync failed decoding local data", key: "sync-failed-decoding", every: 3_600)
             CrashReporting.report(.sync, "Sync failed decoding local data", error: error)
             statusMessage = "Sync failed: could not decode local data (\(error.fieldLevelDescription))."
             appendActivity(.init(
@@ -1305,6 +1314,8 @@ final class AppStore {
             ))
         } catch {
             lastSyncFailed = true
+            let syncFailureMessage = syncFailureBreadcrumbMessage(for: error)
+            CrashReporting.breadcrumbLimited(.sync, syncFailureMessage, key: "\(syncFailureMessage)", every: 3_600)
             CrashReporting.report(.sync, "Sync failed", error: error)
             statusMessage = "Sync failed: \(error.localizedDescription)"
             appendActivity(.init(
@@ -1318,6 +1329,27 @@ final class AppStore {
         if appliedThisRun > 0 {
             isSyncing = false
             presentSupportPromptIfEarned(applying: appliedThisRun)
+        }
+    }
+
+    // Fixed messages only: SyncCoordinatorError payloads (IDs, titles) never leave this switch.
+    private func syncFailureBreadcrumbMessage(for error: any Error) -> StaticString {
+        guard let coordinatorError = error as? SyncCoordinatorError else { return "Sync failed" }
+        switch coordinatorError {
+        case .missingFrameID:
+            return "Sync failed: missing frame"
+        case .missingPhotoCollection, .missingPhotoDestination, .invalidPhotoDestination,
+             .ambiguousPhotoDestination, .invalidUploadURL, .missingUploadMessageID,
+             .convertedImageTooLarge, .photoCollectionTooLarge, .photoProcessingTimedOut,
+             .photoProcessingFailed, .missingRenderedPhoto:
+            return "Sync failed: photos"
+        case .missingReminderDestination, .invalidReminderDestination, .ambiguousReminderDestination:
+            return "Sync failed: reminders"
+        case .missingChoreReminderSource, .missingChoreList, .sharedChoreList:
+            return "Sync failed: chores"
+        case .missingNotesFolder, .missingMealCategory, .invalidMealCategory,
+             .unsupportedMealDay, .invalidMealReference:
+            return "Sync failed: recipes/meals"
         }
     }
 

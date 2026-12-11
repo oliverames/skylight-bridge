@@ -27,6 +27,7 @@ enum CrashReporting {
     static var isRunning: Bool { SentrySDK.isEnabled }
 
     @MainActor private static var rateLimiter = DiagnosticsRateLimiter()
+    @MainActor private static var breadcrumbLimiter = BreadcrumbLimiter()
 
     @MainActor
     static func start() {
@@ -56,6 +57,26 @@ enum CrashReporting {
         crumb.message = "\(message)"
         for (key, value) in counts { crumb.setData(value: value, key: key) }
         SentrySDK.addBreadcrumb(crumb)
+    }
+
+    // Mirrors DiagnosticsRateLimiter's per-key dict, but the interval is per call
+    // and separate from the report budget above, so breadcrumb volume cannot
+    // consume the 10-per-run report allowance (or vice versa).
+    struct BreadcrumbLimiter: Sendable {
+        private var lastSent: [String: TimeInterval] = [:]
+
+        mutating func shouldSend(key: String, every: TimeInterval, now: TimeInterval) -> Bool {
+            if let last = lastSent[key], now - last < every { return false }
+            lastSent[key] = now
+            return true
+        }
+    }
+
+    @MainActor
+    static func breadcrumbLimited(_ area: DiagnosticsArea, _ message: StaticString, key: String, every: TimeInterval, counts: [String: Int] = [:]) {
+        guard SentrySDK.isEnabled else { return }
+        guard breadcrumbLimiter.shouldSend(key: key, every: every, now: Date().timeIntervalSince1970) else { return }
+        breadcrumb(area, message, counts: counts)
     }
 
     @MainActor
