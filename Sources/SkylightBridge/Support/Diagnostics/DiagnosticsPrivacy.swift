@@ -147,7 +147,7 @@ struct DiagnosticsRateLimiter: Sendable {
 
     mutating func shouldSend(key: String, now: TimeInterval) -> Bool {
         guard sentThisRun < Self.maximumPerRun else { return false }
-        if let last = lastSent[key], now - last < Self.interval { return false }
+        if let last = lastSent[key], now >= last, now - last < Self.interval { return false }
         lastSent[key] = now
         sentThisRun += 1
         return true

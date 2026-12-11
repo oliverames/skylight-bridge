@@ -26,6 +26,14 @@ EMPTY_DSYM="$TMP_ROOT/Empty.dSYM"
 mkdir -p "$EMPTY_DSYM/Contents/Resources/DWARF"
 : > "$EMPTY_DSYM/Contents/Resources/DWARF/Empty"
 
+NO_DWARF_DSYM="$TMP_ROOT/NoDwarf.dSYM"
+mkdir -p "$NO_DWARF_DSYM/Contents/Resources/DWARF"
+
+MULTI_DSYM="$TMP_ROOT/Multi.dSYM"
+mkdir -p "$MULTI_DSYM/Contents/Resources/DWARF"
+: > "$MULTI_DSYM/Contents/Resources/DWARF/Alpha"
+: > "$MULTI_DSYM/Contents/Resources/DWARF/Empty"
+
 GOOD_UUID="11111111-2222-3333-4444-555555555555"
 
 # Logging stubs: every invocation is appended to $UPLOAD_TEST_CALL_LOG.
@@ -69,13 +77,22 @@ case "$mode" in
   badoutput)
     printf 'error: cannot open stub file\n'
     ;;
+  badprefix)
+    printf 'error: 11111111-2222-3333-4444-555555555555 (arm64) %s\n' "$last"
+    ;;
+  noarch)
+    printf 'UUID: 11111111-2222-3333-4444-555555555555 %s\n' "$last"
+    ;;
   empty)
     :
     ;;
   mixed)
     case "$last" in
       *Empty*) : ;;
-      *) printf 'UUID: 11111111-2222-3333-4444-555555555555 (arm64) %s\n' "$last" ;;
+      *)
+        printf 'UUID: 11111111-2222-3333-4444-555555555555 (arm64) %s\n' "$last"
+        printf 'UUID: 66666666-7777-8888-9999-aaaaaaaaaaaa (x86_64) %s\n' "$last"
+        ;;
     esac
     ;;
   *)
@@ -170,7 +187,7 @@ reset_calls
 status=0
 output="$(DRY_RUN=0 UPLOAD_TEST_CALL_LOG="$CALL_LOG" UPLOAD_TEST_DWARFDUMP_MODE=empty HOME="$FAKE_HOME" PATH="$STUB_BIN:$PATH" "$BASH_BIN" "$UPLOADER" test-release "$FAKE_DSYM" 2>&1)" || status=$?
 [[ "$status" -eq 1 ]] || fail "dwarfdump empty output: expected exit 1, got $status (output: $output)"
-[[ "$output" == *"Error: dwarfdump --uuid produced no UUIDs for dSYM $FAKE_DSYM"* ]] \
+[[ "$output" == *"Error: dwarfdump --uuid produced no UUIDs for $FAKE_DSYM/Contents/Resources/DWARF/Test"* ]] \
   || fail "dwarfdump empty output: expected no-UUIDs error, got: $output"
 assert_not_unbound "dwarfdump empty output"
 assert_no_upload_or_finalize "dwarfdump empty output uploaded or finalized"
@@ -181,27 +198,63 @@ reset_calls
 status=0
 output="$(DRY_RUN=0 UPLOAD_TEST_CALL_LOG="$CALL_LOG" UPLOAD_TEST_DWARFDUMP_MODE=mixed HOME="$FAKE_HOME" PATH="$STUB_BIN:$PATH" "$BASH_BIN" "$UPLOADER" test-release "$FAKE_DSYM" "$EMPTY_DSYM" 2>&1)" || status=$?
 [[ "$status" -eq 1 ]] || fail "one good + one empty dSYM: expected exit 1, got $status (output: $output)"
-[[ "$output" == *"Error: dwarfdump --uuid produced no UUIDs for dSYM $EMPTY_DSYM"* ]] \
+[[ "$output" == *"Error: dwarfdump --uuid produced no UUIDs for $EMPTY_DSYM/Contents/Resources/DWARF/Empty"* ]] \
   || fail "one good + one empty dSYM: expected no-UUIDs error for the empty dSYM, got: $output"
 assert_no_upload_or_finalize "one good + one empty dSYM uploaded or finalized"
 
-# (h) dwarfdump writing to stderr (exit 0) also aborts before upload/finalize.
+# (g2) A single dSYM with two DWARF files where one produces multiple UUIDs
+# (e.g. universal binary) and the other produces 0 UUIDs still fails instead of
+# masking the missing DWARF file behind the bundle total.
 reset_calls
 status=0
-output="$(DRY_RUN=0 UPLOAD_TEST_CALL_LOG="$CALL_LOG" UPLOAD_TEST_DWARFDUMP_MODE=stderr HOME="$FAKE_HOME" PATH="$STUB_BIN:$PATH" "$BASH_BIN" "$UPLOADER" test-release "$FAKE_DSYM" 2>&1)" || status=$?
+output="$(DRY_RUN=0 UPLOAD_TEST_CALL_LOG="$CALL_LOG" UPLOAD_TEST_DWARFDUMP_MODE=mixed HOME="$FAKE_HOME" PATH="$STUB_BIN:$PATH" "$BASH_BIN" "$UPLOADER" test-release "$MULTI_DSYM" 2>&1)" || status=$?
+[[ "$status" -eq 1 ]] || fail "multi-DWARF with one empty file: expected exit 1, got $status (output: $output)"
+[[ "$output" == *"Error: dwarfdump --uuid produced no UUIDs for $MULTI_DSYM/Contents/Resources/DWARF/Empty"* ]] \
+  || fail "multi-DWARF with one empty file: expected no-UUIDs error, got: $output"
+assert_no_upload_or_finalize "multi-DWARF with one empty file uploaded or finalized"
+
+# (g3) A dSYM with an empty DWARF directory (0 files) fails cleanly in both
+# dry-run and real modes.
+reset_calls
+status=0
+output="$(DRY_RUN=0 UPLOAD_TEST_CALL_LOG="$CALL_LOG" HOME="$FAKE_HOME" PATH="$STUB_BIN:$PATH" "$BASH_BIN" "$UPLOADER" --dry-run test-release "$NO_DWARF_DSYM" 2>&1)" || status=$?
+[[ "$status" -eq 1 ]] || fail "empty DWARF dir (dry-run): expected exit 1, got $status (output: $output)"
+[[ "$output" == *"Error: dSYM bundle has no DWARF files: $NO_DWARF_DSYM"* ]] \
+  || fail "empty DWARF dir (dry-run): expected no-DWARF-files error, got: $output"
+assert_no_calls "empty DWARF dir (dry-run) made stub calls"
+
+reset_calls
+status=0
+output="$(DRY_RUN=0 UPLOAD_TEST_CALL_LOG="$CALL_LOG" HOME="$FAKE_HOME" PATH="$STUB_BIN:$PATH" "$BASH_BIN" "$UPLOADER" test-release "$NO_DWARF_DSYM" 2>&1)" || status=$?
+[[ "$status" -eq 1 ]] || fail "empty DWARF dir (real): expected exit 1, got $status (output: $output)"
+[[ "$output" == *"Error: dSYM bundle has no DWARF files: $NO_DWARF_DSYM"* ]] \
+  || fail "empty DWARF dir (real): expected no-DWARF-files error, got: $output"
+assert_no_calls "empty DWARF dir (real) made stub calls"
+
+# (h) dwarfdump writing to stderr (exit 0) also aborts before upload/finalize
+# and leaves no temporary stderr file behind.
+reset_calls
+case_tmp="$TMP_ROOT/case-stderr-tmp"
+mkdir -p "$case_tmp"
+status=0
+output="$(TMPDIR="$case_tmp" DRY_RUN=0 UPLOAD_TEST_CALL_LOG="$CALL_LOG" UPLOAD_TEST_DWARFDUMP_MODE=stderr HOME="$FAKE_HOME" PATH="$STUB_BIN:$PATH" "$BASH_BIN" "$UPLOADER" test-release "$FAKE_DSYM" 2>&1)" || status=$?
 [[ "$status" -eq 1 ]] || fail "dwarfdump stderr output: expected exit 1, got $status (output: $output)"
 [[ "$output" == *"Error: dwarfdump --uuid wrote to stderr for $FAKE_DSYM/Contents/Resources/DWARF/Test"* ]] \
   || fail "dwarfdump stderr output: expected stderr-output error, got: $output"
 assert_no_upload_or_finalize "dwarfdump stderr output uploaded or finalized"
+[[ -z "$(ls -A "$case_tmp")" ]] || fail "dwarfdump stderr output leaked temp file(s): $(ls -A "$case_tmp")"
 
-# (i) Error text on dwarfdump's stdout (exit 0) is not mistaken for a UUID.
-reset_calls
-status=0
-output="$(DRY_RUN=0 UPLOAD_TEST_CALL_LOG="$CALL_LOG" UPLOAD_TEST_DWARFDUMP_MODE=badoutput HOME="$FAKE_HOME" PATH="$STUB_BIN:$PATH" "$BASH_BIN" "$UPLOADER" test-release "$FAKE_DSYM" 2>&1)" || status=$?
-[[ "$status" -eq 1 ]] || fail "dwarfdump error on stdout: expected exit 1, got $status (output: $output)"
-[[ "$output" == *"Error: unrecognized dwarfdump --uuid output for $FAKE_DSYM/Contents/Resources/DWARF/Test"* ]] \
-  || fail "dwarfdump error on stdout: expected unrecognized-output error, got: $output"
-assert_no_upload_or_finalize "dwarfdump error on stdout uploaded or finalized"
+# (i) Error text on dwarfdump's stdout (exit 0) is not mistaken for a UUID,
+# including lines whose second token happens to look like a UUID.
+for bad_mode in badoutput badprefix noarch; do
+  reset_calls
+  status=0
+  output="$(DRY_RUN=0 UPLOAD_TEST_CALL_LOG="$CALL_LOG" UPLOAD_TEST_DWARFDUMP_MODE="$bad_mode" HOME="$FAKE_HOME" PATH="$STUB_BIN:$PATH" "$BASH_BIN" "$UPLOADER" test-release "$FAKE_DSYM" 2>&1)" || status=$?
+  [[ "$status" -eq 1 ]] || fail "dwarfdump $bad_mode: expected exit 1, got $status (output: $output)"
+  [[ "$output" == *"Error: unrecognized dwarfdump --uuid output for $FAKE_DSYM/Contents/Resources/DWARF/Test"* ]] \
+    || fail "dwarfdump $bad_mode: expected unrecognized-output error, got: $output"
+  assert_no_upload_or_finalize "dwarfdump $bad_mode uploaded or finalized"
+done
 
 # (j) Happy path: check, collect, upload, verify, then create and finalize
 # the release, in that order.

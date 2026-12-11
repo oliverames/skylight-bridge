@@ -1216,7 +1216,9 @@ final class AppStore {
             processLock = try ProcessSyncLock.acquire()
         } catch {
             CrashReporting.breadcrumbLimited(.sync, "Sync skipped: process lock unavailable", key: "sync-skipped-process-lock-unavailable", every: 3_600)
-            CrashReporting.report(.sync, "Sync skipped: process lock unavailable", error: error)
+            if Self.shouldReportProcessLockError(error) {
+                CrashReporting.report(.sync, "Sync skipped: process lock unavailable", error: error)
+            }
             recordSourceError(error, area: .system)
             return
         }
@@ -1389,6 +1391,10 @@ final class AppStore {
         case .beforeApply:
             return syncFailureBreadcrumbMessage(for: error)
         }
+    }
+
+    static func shouldReportProcessLockError(_ error: any Error) -> Bool {
+        (error as? ProcessSyncLockError) != .anotherSyncIsRunning
     }
 
     static func syncFailureReportMessage(phase: SyncFailurePhase) -> StaticString {

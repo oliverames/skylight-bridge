@@ -35,8 +35,14 @@ release="$1"
 shift
 
 export PATH="$HOME/.local/bin:$PATH"
+shopt -s nullglob
 for dsym in "$@"; do
   [[ -d "$dsym/Contents/Resources/DWARF" ]] || { echo "Error: not a dSYM bundle: $dsym" >&2; exit 1; }
+  dwarfs=("$dsym"/Contents/Resources/DWARF/*)
+  if (( ${#dwarfs[@]} == 0 )); then
+    echo "Error: dSYM bundle has no DWARF files: $dsym" >&2
+    exit 1
+  fi
 done
 if [[ "$DRY_RUN" == "1" ]]; then
   echo "[dry-run] org=$SENTRY_ORG project=$SENTRY_PROJECT release=$release (nothing will be executed)"
@@ -60,13 +66,19 @@ done
 SENTRY_AUTH_TOKEN="$(op read "$TOKEN_REF" 2>/dev/null)" || { echo "Error: cannot read $TOKEN_REF" >&2; exit 1; }
 [[ -n "$SENTRY_AUTH_TOKEN" ]] || { echo "Error: $TOKEN_REF is empty" >&2; exit 1; }
 export SENTRY_AUTH_TOKEN SENTRY_ORG SENTRY_PROJECT
-trap 'unset SENTRY_AUTH_TOKEN' EXIT
+dwarf_err_file=""
+trap 'if [[ -n "${dwarf_err_file:-}" ]]; then rm -f "$dwarf_err_file"; fi; unset SENTRY_AUTH_TOKEN' EXIT
 
+uuid_line_pattern='^UUID: ([0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}) \('
 uuids=()
 dwarf_file_count=0
 for dsym in "$@"; do
-  dsym_uuid_count=0
-  for dwarf in "$dsym"/Contents/Resources/DWARF/*; do
+  dwarfs=("$dsym"/Contents/Resources/DWARF/*)
+  if (( ${#dwarfs[@]} == 0 )); then
+    echo "Error: dSYM bundle has no DWARF files: $dsym" >&2
+    exit 1
+  fi
+  for dwarf in "${dwarfs[@]}"; do
     dwarf_file_count=$((dwarf_file_count + 1))
     sentry-cli debug-files check "$dwarf"
     # Capture dwarfdump output directly (not in process substitution) so a
@@ -77,36 +89,31 @@ for dsym in "$@"; do
     if (( dwarf_status != 0 )); then
       echo "Error: dwarfdump --uuid failed for $dwarf" >&2
       cat "$dwarf_err_file" >&2
-      rm -f "$dwarf_err_file"
       exit 1
     fi
     if [[ -s "$dwarf_err_file" ]]; then
       echo "Error: dwarfdump --uuid wrote to stderr for $dwarf:" >&2
       cat "$dwarf_err_file" >&2
-      rm -f "$dwarf_err_file"
       exit 1
     fi
     rm -f "$dwarf_err_file"
-    dwarf_status=0
-    dwarf_uuids="$(printf '%s\n' "$dwarf_output" | awk '{print tolower($2)}')" || dwarf_status=$?
-    if (( dwarf_status != 0 )); then
-      echo "Error: failed to parse dwarfdump --uuid output for $dwarf" >&2
-      exit 1
-    fi
-    while IFS= read -r uuid || [[ -n "$uuid" ]]; do
-      [[ -n "$uuid" ]] || continue
-      if [[ ! "$uuid" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]]; then
-        echo "Error: unrecognized dwarfdump --uuid output for $dwarf: '$uuid'" >&2
+    dwarf_err_file=""
+    dwarf_uuid_count=0
+    while IFS= read -r line || [[ -n "$line" ]]; do
+      [[ -n "$line" ]] || continue
+      if [[ ! "$line" =~ $uuid_line_pattern ]]; then
+        echo "Error: unrecognized dwarfdump --uuid output for $dwarf: '$line'" >&2
         exit 1
       fi
+      uuid="$(printf '%s' "${BASH_REMATCH[1]}" | tr '[:upper:]' '[:lower:]')"
       uuids+=("$uuid")
-      dsym_uuid_count=$((dsym_uuid_count + 1))
-    done <<< "$dwarf_uuids"
+      dwarf_uuid_count=$((dwarf_uuid_count + 1))
+    done <<< "$dwarf_output"
+    if (( dwarf_uuid_count == 0 )); then
+      echo "Error: dwarfdump --uuid produced no UUIDs for $dwarf (in dSYM $dsym); refusing to upload or finalize a partial release." >&2
+      exit 1
+    fi
   done
-  if (( dsym_uuid_count == 0 )); then
-    echo "Error: dwarfdump --uuid produced no UUIDs for dSYM $dsym; refusing to upload or finalize a partial release." >&2
-    exit 1
-  fi
 done
 
 if (( ${#uuids[@]} == 0 )); then
