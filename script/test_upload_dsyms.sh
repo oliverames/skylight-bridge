@@ -22,6 +22,12 @@ FAKE_DSYM="$TMP_ROOT/Test.dSYM"
 mkdir -p "$FAKE_DSYM/Contents/Resources/DWARF"
 : > "$FAKE_DSYM/Contents/Resources/DWARF/Test"
 
+EMPTY_DSYM="$TMP_ROOT/Empty.dSYM"
+mkdir -p "$EMPTY_DSYM/Contents/Resources/DWARF"
+: > "$EMPTY_DSYM/Contents/Resources/DWARF/Empty"
+
+GOOD_UUID="11111111-2222-3333-4444-555555555555"
+
 # Logging stubs: every invocation is appended to $UPLOAD_TEST_CALL_LOG.
 make_stub() {
   local bin_dir="$1" tool="$2"
@@ -41,6 +47,44 @@ make_stub() {
 STUB_BIN="$TMP_ROOT/stub-bin"
 make_stub "$STUB_BIN" sentry-cli
 make_stub "$STUB_BIN" op
+# python3 stub: the Sentry API check must never touch the network in tests.
+make_stub "$STUB_BIN" python3
+
+# dwarfdump stub: behavior selected by $UPLOAD_TEST_DWARFDUMP_MODE.
+cat > "$STUB_BIN/dwarfdump" <<'STUB'
+#!/bin/bash
+printf "dwarfdump %s\n" "$*" >> "${UPLOAD_TEST_CALL_LOG:?UPLOAD_TEST_CALL_LOG is not set}"
+mode="${UPLOAD_TEST_DWARFDUMP_MODE:-good}"
+last=""
+for last in "$@"; do :; done
+case "$mode" in
+  exit1)
+    printf 'dwarfdump: stub failure for %s\n' "$last" >&2
+    exit 1
+    ;;
+  stderr)
+    printf 'UUID: 11111111-2222-3333-4444-555555555555 (arm64) %s\n' "$last"
+    printf 'dwarfdump: stub stderr warning\n' >&2
+    ;;
+  badoutput)
+    printf 'error: cannot open stub file\n'
+    ;;
+  empty)
+    :
+    ;;
+  mixed)
+    case "$last" in
+      *Empty*) : ;;
+      *) printf 'UUID: 11111111-2222-3333-4444-555555555555 (arm64) %s\n' "$last" ;;
+    esac
+    ;;
+  *)
+    printf 'UUID: 11111111-2222-3333-4444-555555555555 (arm64) %s\n' "$last"
+    ;;
+esac
+exit 0
+STUB
+chmod +x "$STUB_BIN/dwarfdump"
 
 # op stub only: sentry-cli is absent, so the tool gate must fail before op runs.
 MINIMAL_BIN="$TMP_ROOT/minimal-bin"
@@ -55,6 +99,17 @@ reset_calls() {
 
 assert_no_calls() {
   [[ ! -s "$CALL_LOG" ]] || fail "$1 (stub calls: $(cat "$CALL_LOG"))"
+}
+
+assert_no_upload_or_finalize() {
+  if grep -Eq 'debug-files upload|releases (new|finalize)' "$CALL_LOG"; then
+    fail "$1 (stub calls: $(cat "$CALL_LOG"))"
+  fi
+}
+
+assert_not_unbound() {
+  [[ "$output" != *"unbound variable"* ]] \
+    || fail "$1 aborted on an unbound variable instead of a clean error (output: $output)"
 }
 
 # (a) An unrecognized DRY_RUN value exits 64 without calling op or sentry-cli.
@@ -96,5 +151,76 @@ output="$(DRY_RUN=0 UPLOAD_TEST_CALL_LOG="$CALL_LOG" HOME="$FAKE_HOME" PATH="$ST
 [[ "$output" == *"Error: not a dSYM bundle: $missing_dsym"* ]] \
   || fail "dry-run with nonexistent dSYM: expected dSYM-bundle error, got: $output"
 assert_no_calls "dry-run with nonexistent dSYM made stub calls"
+
+# (e) dwarfdump exiting 1 aborts the real run before any upload or finalize.
+reset_calls
+status=0
+output="$(DRY_RUN=0 UPLOAD_TEST_CALL_LOG="$CALL_LOG" UPLOAD_TEST_DWARFDUMP_MODE=exit1 HOME="$FAKE_HOME" PATH="$STUB_BIN:$PATH" "$BASH_BIN" "$UPLOADER" test-release "$FAKE_DSYM" 2>&1)" || status=$?
+[[ "$status" -eq 1 ]] || fail "dwarfdump exit 1: expected exit 1, got $status (output: $output)"
+[[ "$output" == *"Error: dwarfdump --uuid failed for $FAKE_DSYM/Contents/Resources/DWARF/Test"* ]] \
+  || fail "dwarfdump exit 1: expected dwarfdump-failure error, got: $output"
+[[ "$output" == *"dwarfdump: stub failure"* ]] \
+  || fail "dwarfdump exit 1: expected dwarfdump stderr to be reported, got: $output"
+assert_not_unbound "dwarfdump exit 1"
+assert_no_upload_or_finalize "dwarfdump exit 1 uploaded or finalized"
+
+# (f) dwarfdump producing no output is a clean explicit error, not an
+# unbound-variable crash on an empty UUID array (the bash 3.2 failure mode).
+reset_calls
+status=0
+output="$(DRY_RUN=0 UPLOAD_TEST_CALL_LOG="$CALL_LOG" UPLOAD_TEST_DWARFDUMP_MODE=empty HOME="$FAKE_HOME" PATH="$STUB_BIN:$PATH" "$BASH_BIN" "$UPLOADER" test-release "$FAKE_DSYM" 2>&1)" || status=$?
+[[ "$status" -eq 1 ]] || fail "dwarfdump empty output: expected exit 1, got $status (output: $output)"
+[[ "$output" == *"Error: dwarfdump --uuid produced no UUIDs for dSYM $FAKE_DSYM"* ]] \
+  || fail "dwarfdump empty output: expected no-UUIDs error, got: $output"
+assert_not_unbound "dwarfdump empty output"
+assert_no_upload_or_finalize "dwarfdump empty output uploaded or finalized"
+
+# (g) One good dSYM plus one empty dSYM aborts before any upload or finalize,
+# so a partial collection can never be finalized as complete.
+reset_calls
+status=0
+output="$(DRY_RUN=0 UPLOAD_TEST_CALL_LOG="$CALL_LOG" UPLOAD_TEST_DWARFDUMP_MODE=mixed HOME="$FAKE_HOME" PATH="$STUB_BIN:$PATH" "$BASH_BIN" "$UPLOADER" test-release "$FAKE_DSYM" "$EMPTY_DSYM" 2>&1)" || status=$?
+[[ "$status" -eq 1 ]] || fail "one good + one empty dSYM: expected exit 1, got $status (output: $output)"
+[[ "$output" == *"Error: dwarfdump --uuid produced no UUIDs for dSYM $EMPTY_DSYM"* ]] \
+  || fail "one good + one empty dSYM: expected no-UUIDs error for the empty dSYM, got: $output"
+assert_no_upload_or_finalize "one good + one empty dSYM uploaded or finalized"
+
+# (h) dwarfdump writing to stderr (exit 0) also aborts before upload/finalize.
+reset_calls
+status=0
+output="$(DRY_RUN=0 UPLOAD_TEST_CALL_LOG="$CALL_LOG" UPLOAD_TEST_DWARFDUMP_MODE=stderr HOME="$FAKE_HOME" PATH="$STUB_BIN:$PATH" "$BASH_BIN" "$UPLOADER" test-release "$FAKE_DSYM" 2>&1)" || status=$?
+[[ "$status" -eq 1 ]] || fail "dwarfdump stderr output: expected exit 1, got $status (output: $output)"
+[[ "$output" == *"Error: dwarfdump --uuid wrote to stderr for $FAKE_DSYM/Contents/Resources/DWARF/Test"* ]] \
+  || fail "dwarfdump stderr output: expected stderr-output error, got: $output"
+assert_no_upload_or_finalize "dwarfdump stderr output uploaded or finalized"
+
+# (i) Error text on dwarfdump's stdout (exit 0) is not mistaken for a UUID.
+reset_calls
+status=0
+output="$(DRY_RUN=0 UPLOAD_TEST_CALL_LOG="$CALL_LOG" UPLOAD_TEST_DWARFDUMP_MODE=badoutput HOME="$FAKE_HOME" PATH="$STUB_BIN:$PATH" "$BASH_BIN" "$UPLOADER" test-release "$FAKE_DSYM" 2>&1)" || status=$?
+[[ "$status" -eq 1 ]] || fail "dwarfdump error on stdout: expected exit 1, got $status (output: $output)"
+[[ "$output" == *"Error: unrecognized dwarfdump --uuid output for $FAKE_DSYM/Contents/Resources/DWARF/Test"* ]] \
+  || fail "dwarfdump error on stdout: expected unrecognized-output error, got: $output"
+assert_no_upload_or_finalize "dwarfdump error on stdout uploaded or finalized"
+
+# (j) Happy path: check, collect, upload, verify, then create and finalize
+# the release, in that order.
+reset_calls
+status=0
+output="$(DRY_RUN=0 UPLOAD_TEST_CALL_LOG="$CALL_LOG" UPLOAD_TEST_DWARFDUMP_MODE=good HOME="$FAKE_HOME" PATH="$STUB_BIN:$PATH" "$BASH_BIN" "$UPLOADER" test-release "$FAKE_DSYM" 2>&1)" || status=$?
+[[ "$status" -eq 0 ]] || fail "happy path: expected exit 0, got $status (output: $output)"
+[[ "$output" == *"PASS: dSYMs listed and release test-release finalized"* ]] \
+  || fail "happy path: expected PASS line, got: $output"
+expected_calls="$(printf '%s\n' \
+  "op read op://Development/PingWarden Sentry API Token/credential" \
+  "sentry-cli debug-files check $FAKE_DSYM/Contents/Resources/DWARF/Test" \
+  "dwarfdump --uuid $FAKE_DSYM/Contents/Resources/DWARF/Test" \
+  "sentry-cli debug-files upload --wait $FAKE_DSYM" \
+  "python3 - $GOOD_UUID" \
+  "sentry-cli releases new test-release" \
+  "sentry-cli releases set-commits test-release --auto" \
+  "sentry-cli releases finalize test-release")"
+[[ "$(cat "$CALL_LOG")" == "$expected_calls" ]] \
+  || fail "happy path: unexpected stub call order (stub calls: $(cat "$CALL_LOG"))"
 
 printf 'upload_dsyms tests passed.\n'

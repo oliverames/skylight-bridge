@@ -44,11 +44,11 @@ if [[ "$DRY_RUN" == "1" ]]; then
   for dsym in "$@"; do
     for dwarf in "$dsym"/Contents/Resources/DWARF/*; do
       echo "[dry-run] would run: sentry-cli debug-files check $dwarf"
-      echo "[dry-run] would run: dwarfdump --uuid $dwarf | awk '{print tolower(\$2)}'  # collect UUIDs"
+      echo "[dry-run] would run: dwarfdump --uuid $dwarf  # collect UUIDs (failure, stderr output, or no UUIDs aborts the upload)"
     done
     echo "[dry-run] would run: sentry-cli debug-files upload --wait $dsym"
   done
-  echo "[dry-run] would run: python3 - <uuids>  # Sentry API network check (GET https://us.sentry.io/api/0/projects/$SENTRY_ORG/$SENTRY_PROJECT/files/dsyms/?query=<uuid>)"
+  echo "[dry-run] would run: DSYM_EXPECTED_MIN_UUIDS=<dwarf-files> python3 - <uuids>  # Sentry API network check (GET https://us.sentry.io/api/0/projects/$SENTRY_ORG/$SENTRY_PROJECT/files/dsyms/?query=<uuid>); fails on any missing UUID"
   echo "[dry-run] would run: sentry-cli releases new $release"
   echo "[dry-run] would run: sentry-cli releases set-commits $release --auto || true"
   echo "[dry-run] would run: sentry-cli releases finalize $release"
@@ -63,19 +63,74 @@ export SENTRY_AUTH_TOKEN SENTRY_ORG SENTRY_PROJECT
 trap 'unset SENTRY_AUTH_TOKEN' EXIT
 
 uuids=()
+dwarf_file_count=0
 for dsym in "$@"; do
+  dsym_uuid_count=0
   for dwarf in "$dsym"/Contents/Resources/DWARF/*; do
+    dwarf_file_count=$((dwarf_file_count + 1))
     sentry-cli debug-files check "$dwarf"
-    while read -r uuid; do uuids+=("$uuid"); done < <(dwarfdump --uuid "$dwarf" | awk '{print tolower($2)}')
+    # Capture dwarfdump output directly (not in process substitution) so a
+    # failure trips this script instead of being silently lost.
+    dwarf_err_file="$(mktemp)"
+    dwarf_status=0
+    dwarf_output="$(dwarfdump --uuid "$dwarf" 2>"$dwarf_err_file")" || dwarf_status=$?
+    if (( dwarf_status != 0 )); then
+      echo "Error: dwarfdump --uuid failed for $dwarf" >&2
+      cat "$dwarf_err_file" >&2
+      rm -f "$dwarf_err_file"
+      exit 1
+    fi
+    if [[ -s "$dwarf_err_file" ]]; then
+      echo "Error: dwarfdump --uuid wrote to stderr for $dwarf:" >&2
+      cat "$dwarf_err_file" >&2
+      rm -f "$dwarf_err_file"
+      exit 1
+    fi
+    rm -f "$dwarf_err_file"
+    dwarf_status=0
+    dwarf_uuids="$(printf '%s\n' "$dwarf_output" | awk '{print tolower($2)}')" || dwarf_status=$?
+    if (( dwarf_status != 0 )); then
+      echo "Error: failed to parse dwarfdump --uuid output for $dwarf" >&2
+      exit 1
+    fi
+    while IFS= read -r uuid || [[ -n "$uuid" ]]; do
+      [[ -n "$uuid" ]] || continue
+      if [[ ! "$uuid" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]]; then
+        echo "Error: unrecognized dwarfdump --uuid output for $dwarf: '$uuid'" >&2
+        exit 1
+      fi
+      uuids+=("$uuid")
+      dsym_uuid_count=$((dsym_uuid_count + 1))
+    done <<< "$dwarf_uuids"
   done
+  if (( dsym_uuid_count == 0 )); then
+    echo "Error: dwarfdump --uuid produced no UUIDs for dSYM $dsym; refusing to upload or finalize a partial release." >&2
+    exit 1
+  fi
+done
+
+if (( ${#uuids[@]} == 0 )); then
+  echo "Error: no dSYM UUIDs collected; refusing to upload or finalize." >&2
+  exit 1
+fi
+
+for dsym in "$@"; do
   sentry-cli debug-files upload --wait "$dsym"
 done
 
-python3 - "${uuids[@]}" <<'PY'
+DSYM_EXPECTED_MIN_UUIDS="$dwarf_file_count" python3 - ${uuids[@]+"${uuids[@]}"} <<'PY'
 import json, os, sys, urllib.parse, urllib.request
 org, project, token = os.environ["SENTRY_ORG"], os.environ["SENTRY_PROJECT"], os.environ["SENTRY_AUTH_TOKEN"]
+uuids = sys.argv[1:]
+if not uuids:
+    print("Error: no dSYM UUIDs to verify.", file=sys.stderr)
+    sys.exit(1)
+expected_min = int(os.environ.get("DSYM_EXPECTED_MIN_UUIDS", "0"))
+if len(uuids) < expected_min:
+    print(f"Error: expected at least {expected_min} UUID(s) (one per DWARF file), got {len(uuids)}.", file=sys.stderr)
+    sys.exit(1)
 missing = []
-for uuid in sys.argv[1:]:
+for uuid in uuids:
     url = f"https://us.sentry.io/api/0/projects/{org}/{project}/files/dsyms/?query={urllib.parse.quote(uuid)}"
     req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
     with urllib.request.urlopen(req, timeout=30) as resp:
@@ -84,7 +139,9 @@ for uuid in sys.argv[1:]:
     print(f"{'LISTED ' if listed else 'MISSING'} {uuid}")
     if not listed:
         missing.append(uuid)
-sys.exit(1 if missing else 0)
+if missing:
+    print(f"Error: {len(missing)} UUID(s) not listed in Sentry: {', '.join(missing)}", file=sys.stderr)
+    sys.exit(1)
 PY
 
 sentry-cli releases new "$release"
