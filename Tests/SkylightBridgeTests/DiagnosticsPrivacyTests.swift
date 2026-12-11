@@ -201,4 +201,58 @@ struct DiagnosticsPrivacyTests {
         let fingerprint = scrubbed.fingerprint ?? []
         #expect(!fingerprint.joined().contains("jane@example.com"))
     }
+
+    // Regression pin for AppStore.syncFailureBreadcrumbMessage: no
+    // SyncCoordinatorError payload (titles, IDs, sizes) may reach the Sentry
+    // breadcrumb. New enum cases fail loudly two ways: the production switch
+    // has no default, so the build breaks until the case is mapped to a fixed
+    // template; and the count assertion below fails until this enumeration
+    // gains the new case with its expected template.
+    @Test
+    @MainActor
+    func syncFailureBreadcrumbMessagesNeverLeakPayloads() {
+        let sentinelUUID = UUID(uuidString: "11111111-2222-3333-4444-555555555555")!
+        let cases: [(name: String, error: SyncCoordinatorError, expected: String, payloads: [String])] = [
+            ("missingFrameID", .missingFrameID, "Sync failed: missing frame", []),
+            ("missingPhotoCollection", .missingPhotoCollection(sentinelUUID), "Sync failed: photos", [sentinelUUID.uuidString]),
+            ("missingPhotoDestination", .missingPhotoDestination(sentinelUUID), "Sync failed: photos", [sentinelUUID.uuidString]),
+            ("invalidPhotoDestination", .invalidPhotoDestination(sentinelUUID), "Sync failed: photos", [sentinelUUID.uuidString]),
+            ("ambiguousPhotoDestination", .ambiguousPhotoDestination("SENTINEL-TITLE-XYZ"), "Sync failed: photos", ["SENTINEL-TITLE-XYZ"]),
+            ("missingNotesFolder", .missingNotesFolder(.meals), "Sync failed: recipes/meals", []),
+            ("invalidUploadURL", .invalidUploadURL, "Sync failed: photos", []),
+            ("missingUploadMessageID", .missingUploadMessageID, "Sync failed: photos", []),
+            ("convertedImageTooLarge", .convertedImageTooLarge(assetID: "SENTINEL-ASSET-XYZ", bytes: 987_654_321), "Sync failed: photos", ["SENTINEL-ASSET-XYZ", "987654321"]),
+            ("photoCollectionTooLarge", .photoCollectionTooLarge(count: 987_654_321, maximum: 123_456_789), "Sync failed: photos", ["987654321", "123456789"]),
+            ("photoProcessingTimedOut", .photoProcessingTimedOut("SENTINEL-MESSAGE-XYZ"), "Sync failed: photos", ["SENTINEL-MESSAGE-XYZ"]),
+            ("photoProcessingFailed", .photoProcessingFailed(messageID: "SENTINEL-MESSAGE-XYZ", status: "SENTINEL-STATUS-XYZ"), "Sync failed: photos", ["SENTINEL-MESSAGE-XYZ", "SENTINEL-STATUS-XYZ"]),
+            ("missingRenderedPhoto", .missingRenderedPhoto("SENTINEL-ASSET-XYZ"), "Sync failed: photos", ["SENTINEL-ASSET-XYZ"]),
+            ("unsupportedMealDay", .unsupportedMealDay("SENTINEL-DAY-XYZ"), "Sync failed: recipes/meals", ["SENTINEL-DAY-XYZ"]),
+            ("invalidMealReference", .invalidMealReference("SENTINEL-REFERENCE-XYZ"), "Sync failed: recipes/meals", ["SENTINEL-REFERENCE-XYZ"]),
+            ("missingReminderDestination", .missingReminderDestination(sentinelUUID), "Sync failed: reminders", [sentinelUUID.uuidString]),
+            ("invalidReminderDestination", .invalidReminderDestination(sentinelUUID), "Sync failed: reminders", [sentinelUUID.uuidString]),
+            ("ambiguousReminderDestination", .ambiguousReminderDestination("SENTINEL-TITLE-XYZ"), "Sync failed: reminders", ["SENTINEL-TITLE-XYZ"]),
+            ("missingMealCategory", .missingMealCategory(.recipes), "Sync failed: recipes/meals", []),
+            ("invalidMealCategory", .invalidMealCategory(.meals), "Sync failed: recipes/meals", []),
+            ("missingChoreReminderSource", .missingChoreReminderSource, "Sync failed: chores", []),
+            ("missingChoreList", .missingChoreList("SENTINEL-TITLE-XYZ"), "Sync failed: chores", ["SENTINEL-TITLE-XYZ"]),
+            ("sharedChoreList", .sharedChoreList("SENTINEL-TITLE-XYZ"), "Sync failed: chores", ["SENTINEL-TITLE-XYZ"]),
+        ]
+        #expect(cases.count == 23, "SyncCoordinatorError case count changed: \(cases.count); add the new case above with its fixed template")
+        for entry in cases {
+            let message = "\(AppStore.syncFailureBreadcrumbMessage(for: entry.error))"
+            #expect(message == entry.expected, "\(entry.name): got \(message)")
+            for payload in entry.payloads {
+                #expect(!message.contains(payload), "\(entry.name) leaked payload \(payload): \(message)")
+            }
+        }
+    }
+
+    @Test
+    @MainActor
+    func syncFailureBreadcrumbMessageFallsBackForOtherErrors() {
+        let error = NSError(domain: "test", code: 1, userInfo: [NSLocalizedDescriptionKey: "SENTINEL-OTHER-ERROR-XYZ"])
+        let message = "\(AppStore.syncFailureBreadcrumbMessage(for: error))"
+        #expect(message == "Sync failed")
+        #expect(!message.contains("SENTINEL-OTHER-ERROR-XYZ"))
+    }
 }
