@@ -35,7 +35,7 @@ DMG_MOUNT="$RELEASE_DIR/dmg-mount"
 DSYM_PATH="$RELEASE_DIR/$APP_NAME.dSYM"
 SENTRY_RELEASE="com.oliverames.SkylightBridge@$VERSION+$BUILD_NUMBER"
 SENTRY_DSN_REFERENCE="op://Development/Skylight Bridge Sentry DSN/credential"
-SENTRY_TOKEN_REFERENCE="op://Development/PingWarden Sentry API Token/credential"
+SENTRY_TOKEN_REFERENCE="${SENTRY_TOKEN_REFERENCE:-op://Development/PingWarden Sentry API Token/credential}"
 
 require_notary_credentials() {
   if [[ -n "${NOTARY_KEY_FILE:-}" || -n "${NOTARY_KEY_ID:-}" || -n "${NOTARY_ISSUER_ID:-}" ]]; then

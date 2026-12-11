@@ -95,6 +95,47 @@ struct DiagnosticsPrivacyTests {
         #expect(results == [true, false, true] + Array(repeating: true, count: 8) + [false])
     }
 
+    @Test func breadcrumbLimiterFirstFirePerKeySucceeds() {
+        var limiter = CrashReporting.BreadcrumbLimiter()
+        var results: [Bool] = []
+        results.append(limiter.shouldSend(key: "a", every: 60, now: 0))
+        results.append(limiter.shouldSend(key: "b", every: 60, now: 0))
+        #expect(results == [true, true])
+    }
+
+    @Test func breadcrumbLimiterSuppressesWithinIntervalAndFiresAtBoundary() {
+        var limiter = CrashReporting.BreadcrumbLimiter()
+        var results: [Bool] = []
+        results.append(limiter.shouldSend(key: "a", every: 60, now: 0))
+        results.append(limiter.shouldSend(key: "a", every: 60, now: 59))
+        // now - last == every is not < every, so the boundary fires (and the
+        // suppressed attempt at 59 did not move the window).
+        results.append(limiter.shouldSend(key: "a", every: 60, now: 60))
+        #expect(results == [true, false, true])
+    }
+
+    @Test func breadcrumbLimiterSuccessfulFireResetsWindow() {
+        var limiter = CrashReporting.BreadcrumbLimiter()
+        var results: [Bool] = []
+        results.append(limiter.shouldSend(key: "a", every: 60, now: 0))
+        results.append(limiter.shouldSend(key: "a", every: 60, now: 60))
+        results.append(limiter.shouldSend(key: "a", every: 60, now: 119))
+        results.append(limiter.shouldSend(key: "a", every: 60, now: 120))
+        #expect(results == [true, true, false, true])
+    }
+
+    @Test func breadcrumbLimiterIntervalsArePerKey() {
+        var limiter = CrashReporting.BreadcrumbLimiter()
+        var results: [Bool] = []
+        results.append(limiter.shouldSend(key: "a", every: 3_600, now: 0))
+        results.append(limiter.shouldSend(key: "b", every: 60, now: 0))
+        results.append(limiter.shouldSend(key: "b", every: 60, now: 60))
+        results.append(limiter.shouldSend(key: "a", every: 3_600, now: 60))
+        results.append(limiter.shouldSend(key: "a", every: 3_600, now: 3_599))
+        results.append(limiter.shouldSend(key: "a", every: 3_600, now: 3_600))
+        #expect(results == [true, true, true, false, false, true])
+    }
+
     @Test func offlineAndCancelledRequestsAreNotReported() {
         #expect(DiagnosticsPrivacy.isExpectedNetworkCondition(URLError(.notConnectedToInternet)))
         #expect(DiagnosticsPrivacy.isExpectedNetworkCondition(CancellationError()))
