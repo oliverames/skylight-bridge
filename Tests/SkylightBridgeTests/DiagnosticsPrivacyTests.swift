@@ -136,6 +136,34 @@ struct DiagnosticsPrivacyTests {
         #expect(results == [true, true, true, false, false, true])
     }
 
+    @Test func breadcrumbLimiterNonPositiveIntervalAlwaysSendsAndRecordsNothing() {
+        var limiter = CrashReporting.BreadcrumbLimiter()
+        var results: [Bool] = []
+        results.append(limiter.shouldSend(key: "a", every: 0, now: 0))
+        results.append(limiter.shouldSend(key: "a", every: 0, now: 0))
+        results.append(limiter.shouldSend(key: "a", every: -60, now: 0))
+        // The non-positive calls recorded nothing, so the first positive
+        // call still fires as a first fire and starts its window here.
+        results.append(limiter.shouldSend(key: "a", every: 60, now: 0))
+        results.append(limiter.shouldSend(key: "a", every: 60, now: 59))
+        results.append(limiter.shouldSend(key: "a", every: 0, now: 59))
+        results.append(limiter.shouldSend(key: "a", every: 60, now: 60))
+        #expect(results == [true, true, true, true, false, true, true])
+    }
+
+    @Test func breadcrumbLimiterBackwardsClockJumpResetsWindow() {
+        var limiter = CrashReporting.BreadcrumbLimiter()
+        var results: [Bool] = []
+        results.append(limiter.shouldSend(key: "a", every: 60, now: 100))
+        results.append(limiter.shouldSend(key: "a", every: 60, now: 110))
+        // Wall clock jumped backwards: emit and rebase the window to 50
+        // instead of suppressing until 160 on the old clock.
+        results.append(limiter.shouldSend(key: "a", every: 60, now: 50))
+        results.append(limiter.shouldSend(key: "a", every: 60, now: 109))
+        results.append(limiter.shouldSend(key: "a", every: 60, now: 110))
+        #expect(results == [true, false, true, false, true])
+    }
+
     @Test func offlineAndCancelledRequestsAreNotReported() {
         #expect(DiagnosticsPrivacy.isExpectedNetworkCondition(URLError(.notConnectedToInternet)))
         #expect(DiagnosticsPrivacy.isExpectedNetworkCondition(CancellationError()))

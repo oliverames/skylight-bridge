@@ -465,7 +465,7 @@ final class AppStore {
     private func autoSync() {
         guard syncConfiguration.hasEnabledSync, !isSyncing else { return }
         guard isSkylightConnected else {
-            CrashReporting.breadcrumb(.sync, "Sync skipped: not connected")
+            CrashReporting.breadcrumbLimited(.sync, "Sync skipped: not connected", key: "sync-skipped-not-connected", every: 3_600)
             statusMessage = "Mapping saved. Sign in to Skylight to start syncing."
             appendActivity(.init(
                 level: .warning,
@@ -1045,7 +1045,6 @@ final class AppStore {
         ) else { return }
         isConnecting = true
         defer { isConnecting = false }
-        CrashReporting.breadcrumb(.account, "Account restore started")
 
         do {
             let previousFrameID = configuration.account.frameID
@@ -1073,11 +1072,11 @@ final class AppStore {
             statusMessage = "Connected to Skylight."
             connectionError = nil
             lastSyncFailed = false
-            CrashReporting.breadcrumb(.account, "Account restore finished")
+            CrashReporting.breadcrumbLimited(.account, "Account restore finished", key: "account-restore-finished", every: 3_600)
         } catch SkylightSessionManagerError.missingCredentials {
-            CrashReporting.breadcrumb(.account, "Account restore skipped: missing credentials")
+            CrashReporting.breadcrumbLimited(.account, "Account restore skipped: missing credentials", key: "account-restore-skipped-missing-credentials", every: 3_600)
         } catch {
-            CrashReporting.breadcrumb(.account, "Account restore failed")
+            CrashReporting.breadcrumbLimited(.account, "Account restore failed", key: "account-restore-failed", every: 3_600)
             CrashReporting.report(.account, "Account restore failed", error: error)
             recordSourceError(error, area: .account)
         }
@@ -1216,7 +1215,7 @@ final class AppStore {
         do {
             processLock = try ProcessSyncLock.acquire()
         } catch {
-            CrashReporting.breadcrumb(.sync, "Sync skipped: process lock unavailable")
+            CrashReporting.breadcrumbLimited(.sync, "Sync skipped: process lock unavailable", key: "sync-skipped-process-lock-unavailable", every: 3_600)
             recordSourceError(error, area: .system)
             return
         }
@@ -1226,7 +1225,7 @@ final class AppStore {
             await restoreAccountConnection()
         }
         guard isSkylightConnected else {
-            CrashReporting.breadcrumb(.sync, "Sync skipped: not connected")
+            CrashReporting.breadcrumbLimited(.sync, "Sync skipped: not connected", key: "sync-skipped-not-connected", every: 3_600)
             statusMessage = "Sign in to Skylight to sync."
             return
         }
@@ -1235,7 +1234,7 @@ final class AppStore {
         let syncFrameID = syncConfiguration.account.frameID.trimmed
         let syncTimeZone = timeZone(forFrameID: syncFrameID)
         guard syncConfiguration.hasEnabledSync else {
-            CrashReporting.breadcrumb(.sync, "Sync skipped: no sources enabled")
+            CrashReporting.breadcrumbLimited(.sync, "Sync skipped: no sources enabled", key: "sync-skipped-no-sources-enabled", every: 3_600)
             statusMessage = "No sources are enabled."
             appendActivity(.init(
                 level: .warning,
