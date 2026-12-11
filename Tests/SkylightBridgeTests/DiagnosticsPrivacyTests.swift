@@ -95,6 +95,19 @@ struct DiagnosticsPrivacyTests {
         #expect(results == [true, false, true] + Array(repeating: true, count: 8) + [false])
     }
 
+    @Test func rateLimiterBackwardsClockJumpResetsWindow() {
+        var limiter = DiagnosticsRateLimiter()
+        var results: [Bool] = []
+        results.append(limiter.shouldSend(key: "a", now: 10_000))
+        results.append(limiter.shouldSend(key: "a", now: 10_060))
+        // Wall clock jumped backwards: send and rebase the window to 5_000
+        // instead of suppressing until 13_600 on the old clock.
+        results.append(limiter.shouldSend(key: "a", now: 5_000))
+        results.append(limiter.shouldSend(key: "a", now: 8_599))
+        results.append(limiter.shouldSend(key: "a", now: 8_600))
+        #expect(results == [true, false, true, false, true])
+    }
+
     @Test func breadcrumbLimiterFirstFirePerKeySucceeds() {
         var limiter = CrashReporting.BreadcrumbLimiter()
         var results: [Bool] = []
@@ -318,5 +331,13 @@ struct DiagnosticsPrivacyTests {
         #expect("\(AppStore.syncFailureBreadcrumbMessage(for: otherError, phase: .beforeApply))" == "Sync failed")
         #expect("\(AppStore.syncFailureReportMessage(phase: .beforeApply))" == "Sync failed")
         #expect(AppStore.syncFailureStatusMessage(for: SyncCoordinatorError.missingFrameID, phase: .beforeApply).hasPrefix("Sync failed: "))
+    }
+
+    @Test
+    @MainActor
+    func processLockErrorSkipsReportingOnlyForAnotherSyncRunning() {
+        #expect(!AppStore.shouldReportProcessLockError(ProcessSyncLockError.anotherSyncIsRunning))
+        #expect(AppStore.shouldReportProcessLockError(ProcessSyncLockError.couldNotCreateLock))
+        #expect(AppStore.shouldReportProcessLockError(NSError(domain: "test", code: 1)))
     }
 }
