@@ -65,8 +65,20 @@ enum CrashReporting {
     struct BreadcrumbLimiter: Sendable {
         private var lastSent: [String: TimeInterval] = [:]
 
+        // A non-positive interval disables limiting: always send and record
+        // nothing, so the call neither suppresses later sends nor grows the
+        // dict. A backwards clock jump (now < last) resets the window:
+        // send and rebase last to now instead of suppressing until
+        // last + every on the old clock.
         mutating func shouldSend(key: String, every: TimeInterval, now: TimeInterval) -> Bool {
-            if let last = lastSent[key], now - last < every { return false }
+            guard every > 0 else { return true }
+            if let last = lastSent[key] {
+                if now < last {
+                    lastSent[key] = now
+                    return true
+                }
+                if now - last < every { return false }
+            }
             lastSent[key] = now
             return true
         }
