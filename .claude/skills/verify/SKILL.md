@@ -7,6 +7,8 @@ description: Run targeted local verification for skylight-bridge changes. Use be
 
 Run only the checks that cover what changed, then report them.
 
+Run `bash script/check.sh` as the pre-PR gate; it runs every fast check and lists failures.
+
 ## Steps
 
 1. Build and run the package tests, wrapped in `apple-development:apple-dev`'s `build-slots/scripts/slot-run.sh`:
