@@ -358,20 +358,6 @@ final class ApplePhotoLibrary: NSObject {
             mediaKind = .unknown
         }
 
-        let contentTypeIdentifier: String?
-        if #available(macOS 26, *) {
-            contentTypeIdentifier = asset.contentType.identifier
-        } else {
-            contentTypeIdentifier = nil
-        }
-
-        let adjustmentDate: Date?
-        if #available(macOS 15, *) {
-            adjustmentDate = asset.adjustmentTimestamp
-        } else {
-            adjustmentDate = nil
-        }
-
         return ApplePhotoAssetSnapshot(
             id: asset.localIdentifier,
             mediaKind: mediaKind,
@@ -379,8 +365,8 @@ final class ApplePhotoLibrary: NSObject {
             pixelHeight: asset.pixelHeight,
             creationDate: asset.creationDate,
             modificationDate: asset.modificationDate,
-            adjustmentDate: adjustmentDate,
-            contentTypeIdentifier: contentTypeIdentifier,
+            adjustmentDate: asset.adjustmentTimestamp,
+            contentTypeIdentifier: asset.contentType.identifier,
             isFavorite: asset.isFavorite,
             isHidden: asset.isHidden,
             hasAdjustments: asset.hasAdjustments
