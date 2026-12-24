@@ -51,6 +51,11 @@ struct AccountView: View {
                     .textContentType(.password)
 
                 HStack {
+                    Button("Sign In on Skylight’s Page…") {
+                        Task { await store.beginWebSignIn() }
+                    }
+                    .disabled(store.isConnecting || store.isSyncing)
+                    .accessibilityIdentifier("account.webSignIn")
                     Spacer()
                     Button(store.isConnecting ? "Connecting…" : (store.isSkylightConnected ? "Reconnect" : "Sign In")) {
                         Task {
@@ -77,10 +82,10 @@ struct AccountView: View {
                     title: "Sign in to Skylight",
                     subtitle: store.isSkylightConnected
                         ? "You are connected. Enter your password to reconnect or switch accounts."
-                        : "Enter your Skylight email and password to connect."
+                        : "Enter your Skylight email and password to connect. If the account uses two-step verification, sign in on Skylight’s page."
                 )
             } footer: {
-                Text("Credentials and OAuth tokens are stored in the macOS Keychain. They are never written to app logs or configuration files.")
+                Text("Credentials and OAuth tokens are stored in the macOS Keychain. They are never written to app logs or configuration files. Signing in on Skylight’s page saves only the tokens, so you may need to sign in there again if the session ends.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

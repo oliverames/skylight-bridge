@@ -17,6 +17,19 @@ struct SkylightWebSignIn: Identifiable, Sendable {
     let pkce: PKCEChallenge
 
     func decision(for url: URL?, isMainFrame: Bool) -> Decision {
-        .allow
+        guard isMainFrame else { return .allow }
+        guard let url, url.scheme?.lowercased() == "https" else { return .block }
+        if url.host?.lowercased() == "ourskylight.com", url.path == "/welcome" {
+            guard let code = try? SkylightOAuthAuthenticator.validatedAuthorizationCode(
+                from: url.absoluteString,
+                expectedState: state
+            ) else { return .fail }
+            return .finish(code: code)
+        }
+        guard url.host?.lowercased() == Self.pageHost,
+              url.port == nil || url.port == 443,
+              url.user == nil,
+              url.password == nil else { return .block }
+        return .allow
     }
 }
