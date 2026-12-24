@@ -11,12 +11,20 @@ permissions:
 
 jobs:
   build-and-test:
+    # xcode-27 is GitHub's newest macOS image (macOS 27); macos-latest is still macOS 26.
     runs-on: xcode-27
 
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+
+      - name: Use the newest Xcode on the runner
+        run: |
+          xcode="$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+          echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
+          sw_vers
+          DEVELOPER_DIR="$xcode/Contents/Developer" xcodebuild -version
 
       - name: Classify changes
         id: changes
