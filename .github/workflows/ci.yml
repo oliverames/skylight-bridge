@@ -72,3 +72,9 @@ jobs:
 
       - name: Test
         run: ./script/run_tests.sh
+
+      - name: Build the Xcode project
+        run: |
+          xcodebuild build-for-testing -project SkylightBridge.xcodeproj -scheme SkylightBridge \
+            -destination 'platform=macOS' -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            -scmProvider system -onlyUsePackageVersionsFromResolvedFile

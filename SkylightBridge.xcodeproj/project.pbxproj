@@ -1,0 +1,1109 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		01F3D103BF4AE97860FD4610 /* ReminderListMetadataPlanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = F82A252C02CBE06C12668B2A /* ReminderListMetadataPlanner.swift */; };
+		033FA792DCB7B44E461E241C /* ChoresSyncView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF5D6C590CF258F01B541221 /* ChoresSyncView.swift */; };
+		037912239C3348083F51C2DA /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD2756D6625B7709433D116F /* OnboardingView.swift */; };
+		04009BB21B4BBBA3A78E00E9 /* MealPlanParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B4B6FD55A25860BF0CA8D64 /* MealPlanParser.swift */; };
+		046289774C134688D1C4D989 /* DonationPromptView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3511B57BADC7F3C3F2509535 /* DonationPromptView.swift */; };
+		05A4093D2591D61B737500A7 /* ActivityView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F7E2F06A22B62741F989990 /* ActivityView.swift */; };
+		05BD7A05F139B2E87EA8D709 /* RecurrenceRuleConverterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36EDE44A16A10252E2D7C087 /* RecurrenceRuleConverterTests.swift */; };
+		0832288B5E46F3E977FE319B /* ApplePhotoLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = A000D6D12759B55BCF264072 /* ApplePhotoLibrary.swift */; };
+		0832DE9C69D58EB0DB2E7765 /* SyncStateStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8057E00BF8C4DE1C56EBEAD /* SyncStateStore.swift */; };
+		086B0D94645624F1C280CFE2 /* RecipeModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52C45114D60340A5456BF920 /* RecipeModels.swift */; };
+		08AFF7E45EA7FC07542B1DE5 /* CloudReliabilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 047AEB5DC1F8DE9D60011182 /* CloudReliabilityTests.swift */; };
+		09A2C2846304E700CE443E50 /* RecipeIntelligence.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA0C4A60BDFC5C3789B502EB /* RecipeIntelligence.swift */; };
+		09FC62D43967E56590DB2056 /* OverviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F4CB462240D2A193D00463A /* OverviewView.swift */; };
+		0A20C1BAD0999FEE499DB068 /* AppleRemindersStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 460E20E810452B51CB7828C8 /* AppleRemindersStore.swift */; };
+		0C28893F6E499758A25358D1 /* ReminderSyncModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 926FAE93D71635C135084375 /* ReminderSyncModels.swift */; };
+		0C9CCC09F2C174A980603137 /* SkylightTaskModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCDF8384EA7A0F47F8FC9BF8 /* SkylightTaskModels.swift */; };
+		0CD44F1A86F8051D2D1DAD8C /* SyncState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D2554AB4CEF32CC90DCF9F2 /* SyncState.swift */; };
+		0DBA085A9C33F4E983B76059 /* PhotoNameGenerator.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7A1075452769C64EBF75E26 /* PhotoNameGenerator.swift */; };
+		0DCBAF37E9E13A185A3D0E3F /* ChoreSyncPlannerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99838A61C1EEFB7F3321E01B /* ChoreSyncPlannerTests.swift */; };
+		0E150AFF5D2ED57C18F1552C /* FormURLEncoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 129514E0685E8957904F90FD /* FormURLEncoder.swift */; };
+		0F5334DA911C8C02E2511E23 /* NotesSyncView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0784358A6B29D4F60606F1A /* NotesSyncView.swift */; };
+		0F8509DA2BBAFEC483F5A12D /* SkylightEndpointCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A1F9E295B1D53F9B9C5BC11 /* SkylightEndpointCatalog.swift */; };
+		0FC54345D06145AACAAAC9AD /* SelectedPhotoThumbnail.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21EF56EE79C56C42006C0C37 /* SelectedPhotoThumbnail.swift */; };
+		10B6F17C2774377A988752B8 /* ConfigurationStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C02BBFF3C1FDFCE3958FBCAA /* ConfigurationStore.swift */; };
+		11078301BE50CC4CC2A8A75A /* DonationPromptView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3511B57BADC7F3C3F2509535 /* DonationPromptView.swift */; };
+		12967EC16672AE2017DEAE0B /* SkylightCalendarModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 853492BC71077A0FFDC0F079 /* SkylightCalendarModels.swift */; };
+		1351E442BA6078926C9D5392 /* SystemSecurityDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3D1F045850A6874E1E055C8 /* SystemSecurityDiagnostics.swift */; };
+		13D700105C94AE253D07F8A4 /* FeatureFlags.swift in Sources */ = {isa = PBXBuildFile; fileRef = 106E250720EE2D9FE7466099 /* FeatureFlags.swift */; };
+		14870CB11F669ED6F2B0FF48 /* SecurityHardeningTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 493BBB6891D489910E49A369 /* SecurityHardeningTests.swift */; };
+		166F3C80C550C46F65227F0A /* AppleRemindersFetchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC32737C72C99D588E981A95 /* AppleRemindersFetchTests.swift */; };
+		19A5ED468F6BD92644CE5B8D /* SkylightBridgeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 147CB10BFA3E43BAD8DA667D /* SkylightBridgeApp.swift */; };
+		1AA4F9788A86DEFC221E2CC5 /* ReminderSyncModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 926FAE93D71635C135084375 /* ReminderSyncModels.swift */; };
+		1D50A008F11DF4FB6EAD2FD3 /* Sentry in Frameworks */ = {isa = PBXBuildFile; productRef = B2A403743D9E1BDB6AEADD0C /* Sentry */; };
+		1D585F5918024075BEFDFFCC /* ChoreSyncPlanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAF36ACE3167A6D8F324558B /* ChoreSyncPlanner.swift */; };
+		1DDCEE46EBE0904841CBF207 /* ApplePhotoLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = A000D6D12759B55BCF264072 /* ApplePhotoLibrary.swift */; };
+		1FA8CCB8567A12E5F12E0E5C /* PhotoDeduplication.swift in Sources */ = {isa = PBXBuildFile; fileRef = 046A49D628FA58FE25D4D056 /* PhotoDeduplication.swift */; };
+		205529CDDD0E43AA3E39E89A /* SkylightOAuthAuthenticator.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9C6629CA569D527C6FC1E7D /* SkylightOAuthAuthenticator.swift */; };
+		20A6A1F4EA6B4BAA94559572 /* StringParsing.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB8DD82046C3EF9C38271899 /* StringParsing.swift */; };
+		220FA72DF7A759A0AB7C28BF /* SkylightCoreModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0FC34A285E05770D0C7652 /* SkylightCoreModels.swift */; };
+		23819CCB2E8C2C02FBDFDEA3 /* SyncCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E2625A3988474B5836E3D02 /* SyncCoordinatorTests.swift */; };
+		23BC016CF8D5DA0A51AA25D9 /* LocalFileAuthenticator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 022D92008EF02C37AB77FC21 /* LocalFileAuthenticator.swift */; };
+		24FDE8128ACAC9863A1C5C20 /* ActivityView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F7E2F06A22B62741F989990 /* ActivityView.swift */; };
+		255910BD0BC6B5E71D996321 /* SkylightAPIDecodingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79942BBD6BD8A41F4B4D7649 /* SkylightAPIDecodingTests.swift */; };
+		25B4132298F47D2338E56E56 /* AppleRemindersStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 460E20E810452B51CB7828C8 /* AppleRemindersStore.swift */; };
+		2749A98932986E41364EFB41 /* SkylightSessionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0097EE7D02EE39C1A96D721 /* SkylightSessionManager.swift */; };
+		296972C0C26C8635B9711D81 /* ReminderSyncPlanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91665A9D6ACB177B51121830 /* ReminderSyncPlanner.swift */; };
+		2A589D8C158826243F74FCB3 /* RemindersSyncView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E2482819FA5562E81F6EC04 /* RemindersSyncView.swift */; };
+		2AB6EF9E70CEC3B7BE20805E /* SharedCloudKitFailureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7AAA5DE0D1751B0234D72FF /* SharedCloudKitFailureTests.swift */; };
+		2C467184283AB7D1FABA346C /* NavigationSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5EBF0898853A7A4DE5E227D /* NavigationSection.swift */; };
+		2E93E1A2ADD4396190BE2983 /* SkylightBridgeShared in Frameworks */ = {isa = PBXBuildFile; productRef = 6492C6892703A629ACA9890F /* SkylightBridgeShared */; };
+		32691F328CB8DC96CB514282 /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE035542271311AA1159E381 /* Components.swift */; };
+		34EEA2EBD493B59A8FDED68C /* SkylightListModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 620A90B533DA3EE82A664DA9 /* SkylightListModels.swift */; };
+		3500BD24E0C0F84574D81DC6 /* SkylightAPIClient+Photos.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F89D9D96409FEF59D3A5CA5 /* SkylightAPIClient+Photos.swift */; };
+		354D950B1E2F86E12023058C /* SkylightBridgeShared in Frameworks */ = {isa = PBXBuildFile; productRef = E77731F141D91172EEA4CCC3 /* SkylightBridgeShared */; };
+		3688043013C7705B8685E1D6 /* SkylightAPIClient+Tasks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37F46A27D096274CF4E41A19 /* SkylightAPIClient+Tasks.swift */; };
+		373A78B5688DC73B133E8E4F /* SkylightTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C6225337D1A6813E077B144 /* SkylightTransport.swift */; };
+		3A36B928312205EBDE4D1EF3 /* SharedCloudBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = C33E43393A22CCA77A9ED1D7 /* SharedCloudBridge.swift */; };
+		3B16E6565A5B04F7457A2ADB /* RecipeParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = B588E0F106DDE549A4DFF109 /* RecipeParser.swift */; };
+		3F887E9B6470788BD22B2E70 /* SkylightSessionManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89B892576539867335CB27E4 /* SkylightSessionManagerTests.swift */; };
+		4488D5ED6E6A649D4C8620D9 /* SidebarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7624F9D3830D05F4CE165FF6 /* SidebarView.swift */; };
+		47BE73B84E388011DCF97FD4 /* SkylightCoreModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED0FC34A285E05770D0C7652 /* SkylightCoreModels.swift */; };
+		4AC4285F54658F9B363A7B49 /* ConfigurationViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A2241D94F003605B48689EF /* ConfigurationViews.swift */; };
+		4C157AD13E60A8B88D255C33 /* MenuBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70C4E730E6886A542B5692CF /* MenuBarView.swift */; };
+		4D4B8A1CB3063387216DEF13 /* SyncState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D2554AB4CEF32CC90DCF9F2 /* SyncState.swift */; };
+		4D5C4A90961245B48526E2AE /* SupportPromptPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0467973CD7DD35E2320B506B /* SupportPromptPolicy.swift */; };
+		4E977193F6AB8A17BB543252 /* SystemSecurityDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3D1F045850A6874E1E055C8 /* SystemSecurityDiagnostics.swift */; };
+		4FA46B87080B6E2D159A9F75 /* ChoreSyncModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7481F31C8A5654B67CB94FF9 /* ChoreSyncModels.swift */; };
+		51249BC77CA5BAAB94256D6B /* SkylightSessionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0097EE7D02EE39C1A96D721 /* SkylightSessionManager.swift */; };
+		5249391A029559D7B3BA8D92 /* RecipeNoteFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A1C89FEE7517B4FED2EECEB /* RecipeNoteFormatter.swift */; };
+		52A663AC25CE4D1ECE27DB9B /* SkylightAPIClient+Core.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE38C95F3B3F940CFE881519 /* SkylightAPIClient+Core.swift */; };
+		53440E9F2BFC64C797879B3A /* SkylightOAuthAuthenticator.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9C6629CA569D527C6FC1E7D /* SkylightOAuthAuthenticator.swift */; };
+		53708B68399D3D7462174853 /* ImageConversionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F07C5EB75C268F83CC713945 /* ImageConversionService.swift */; };
+		539292C031B29420D21E0D04 /* SyncCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4433E9141BE9016D630CF0DA /* SyncCoordinator.swift */; };
+		55A51E4D5638FCB043F7EF2D /* SyncStateIdentityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E84AA5E817D98B33A581D70 /* SyncStateIdentityTests.swift */; };
+		565DA9D77D6BDE5F02CE6C9E /* PhotoDeduplication.swift in Sources */ = {isa = PBXBuildFile; fileRef = 046A49D628FA58FE25D4D056 /* PhotoDeduplication.swift */; };
+		5BC0AC7748243933879A1DE8 /* ProcessSyncLock.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F44B8B524192AEE20F862C /* ProcessSyncLock.swift */; };
+		5D37413564819C6EA3F6D95B /* ConfigurationStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C02BBFF3C1FDFCE3958FBCAA /* ConfigurationStore.swift */; };
+		5DC0D251C3CBDE7F5E621499 /* ReminderListColorMetadataPlanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB9585F2C880AA8CD6400670 /* ReminderListColorMetadataPlanner.swift */; };
+		5DCEC1E88D26208C67DDCC3C /* SkylightAuthenticatedTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9419B0CEBBAE3A9DDC7EC111 /* SkylightAuthenticatedTransport.swift */; };
+		5F5AE3BF0B45F0A61F8FF6B6 /* PhotoNameGenerator.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7A1075452769C64EBF75E26 /* PhotoNameGenerator.swift */; };
+		5FE9FB10E9E948D62E1E98D4 /* SkylightAPIModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94CF9158039B76F357A313D9 /* SkylightAPIModels.swift */; };
+		604DFB73029B076652A7606C /* AppConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71E63A2D261D994B437343FE /* AppConfiguration.swift */; };
+		60CAC737FFC62E2AFCCF4DE4 /* MealPlanParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B4B6FD55A25860BF0CA8D64 /* MealPlanParser.swift */; };
+		61A203B3A27AFAF85C0A0DBB /* LiveSkylightIntegrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17D19CEFEE74C895929B81C5 /* LiveSkylightIntegrationTests.swift */; };
+		6478DC91B99214824161D056 /* ImageConversionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F07C5EB75C268F83CC713945 /* ImageConversionService.swift */; };
+		65231BC7AF77410817F5951F /* SkylightPhotoModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFC3F3C805AB1B8376160CD5 /* SkylightPhotoModels.swift */; };
+		658D6A4157488A054048D8EC /* ReminderTitleOnlyAdoptionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DC118928C51882E2C61F177 /* ReminderTitleOnlyAdoptionTests.swift */; };
+		67FDC639805E0F590BAE42EC /* SkylightAPIClient+Tasks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37F46A27D096274CF4E41A19 /* SkylightAPIClient+Tasks.swift */; };
+		68FDDDDEAE96F45001989058 /* PhotoDeduplicationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11375740A75FC1E162C6C9BB /* PhotoDeduplicationTests.swift */; };
+		69C97AF2A863861D69ABF3E4 /* CrashReporting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75CCD71B5F0F9CA1B1F9D40F /* CrashReporting.swift */; };
+		7414174BCA12D4DF72E73B91 /* SkylightAPIClient+Meals.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F65DE083913090C63FBB678 /* SkylightAPIClient+Meals.swift */; };
+		749A4327C7C2751D033838D3 /* AppleServiceSnapshots.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D2E8DF72F88AAAD04414853 /* AppleServiceSnapshots.swift */; };
+		764D61D950314A7D4B502B06 /* PhotosSyncView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D8CF6323CC7F6C2DA67D795 /* PhotosSyncView.swift */; };
+		7B64ABEE8AC08C15E97BC84F /* RecipeIntelligence.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA0C4A60BDFC5C3789B502EB /* RecipeIntelligence.swift */; };
+		7C020DF7F6AF2BFF36B43050 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2FED8F3B66ABF2BC49D2DB1D /* ContentView.swift */; };
+		7C464D6F50F3F7095AE31F2A /* ReminderSyncPlanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91665A9D6ACB177B51121830 /* ReminderSyncPlanner.swift */; };
+		7C8265031DF83A11B5A8E343 /* AppStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A43443DC072015FB9914DCD8 /* AppStore.swift */; };
+		7EA0EF70B29D0B47F709A1D4 /* SkylightTaskModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCDF8384EA7A0F47F8FC9BF8 /* SkylightTaskModels.swift */; };
+		819754CE5525A5214D5C07B1 /* RecipeNoteFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A1C89FEE7517B4FED2EECEB /* RecipeNoteFormatter.swift */; };
+		81AF57122902A79490322486 /* SkylightAPIClient+Core.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE38C95F3B3F940CFE881519 /* SkylightAPIClient+Core.swift */; };
+		84FF0BB0D8110FDDFB3C1CC2 /* LiveOAuthAuthenticationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BCE52604DA9672051BE2E77 /* LiveOAuthAuthenticationTests.swift */; };
+		850A3DBE3430352FE55A9E68 /* SkylightEndpointCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A1F9E295B1D53F9B9C5BC11 /* SkylightEndpointCatalog.swift */; };
+		851D2189DCD7ED56307B4A2C /* ConfigurationViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A2241D94F003605B48689EF /* ConfigurationViews.swift */; };
+		86F7B3241C166382B330A451 /* SkylightAPIClient+Meals.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F65DE083913090C63FBB678 /* SkylightAPIClient+Meals.swift */; };
+		8932409E8FAC0B8C917C8D77 /* RecurrenceRuleConverter.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB408760685056FCF076130D /* RecurrenceRuleConverter.swift */; };
+		8BA45CBFE556D0F9F93B26E2 /* RecipeParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = B588E0F106DDE549A4DFF109 /* RecipeParser.swift */; };
+		8FDBFA85536652FF170D792D /* AppStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A43443DC072015FB9914DCD8 /* AppStore.swift */; };
+		90730B783E294922559B207E /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD2756D6625B7709433D116F /* OnboardingView.swift */; };
+		91075DABCF84C04A1A0E5B83 /* FormURLEncoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 129514E0685E8957904F90FD /* FormURLEncoder.swift */; };
+		915C6DB3C66A7AD24209E13C /* PhotoNameGeneratorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64DC815782963735E917BA30 /* PhotoNameGeneratorTests.swift */; };
+		935D15E00AC8B86EF1139592 /* SyncCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4433E9141BE9016D630CF0DA /* SyncCoordinator.swift */; };
+		951B6E7E2481729D05876FB2 /* SkylightTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C6225337D1A6813E077B144 /* SkylightTransport.swift */; };
+		9592FDC16EE25A940A4CF005 /* SidebarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7624F9D3830D05F4CE165FF6 /* SidebarView.swift */; };
+		977527CFAB973D049EDE286E /* SkylightAPIClient+Photos.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F89D9D96409FEF59D3A5CA5 /* SkylightAPIClient+Photos.swift */; };
+		9971577B18A97BB3F332AD96 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2FED8F3B66ABF2BC49D2DB1D /* ContentView.swift */; };
+		9DEBE485773E488E430FB3D4 /* SkylightAPIClient+Calendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = E24BB534F30B3E5893BF9833 /* SkylightAPIClient+Calendar.swift */; };
+		9E242980C4C74371767248D0 /* SkylightAPIClient+Lists.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E092A7E9BFF87153FB71083 /* SkylightAPIClient+Lists.swift */; };
+		9EE4B944B260446605BF1057 /* AppConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71E63A2D261D994B437343FE /* AppConfiguration.swift */; };
+		9EE85197C0B1D0B8846843F3 /* ChoreSyncPlanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAF36ACE3167A6D8F324558B /* ChoreSyncPlanner.swift */; };
+		A2C6C207F049C6BAEF2BF946 /* ChoreSyncModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7481F31C8A5654B67CB94FF9 /* ChoreSyncModels.swift */; };
+		A310A3557C3F66F8E0C71914 /* SkylightAPIClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A8E624ACAF6DB6EEFE5C7B2 /* SkylightAPIClientTests.swift */; };
+		A391E3D51370E4A8ADCAD064 /* MealPlanModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A8DE67FCB2F98F9BC18EE87 /* MealPlanModels.swift */; };
+		A4A3E46D9D292DB309570436 /* ReminderListMetadataPlannerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D1D676F58D56D12E97E80D5 /* ReminderListMetadataPlannerTests.swift */; };
+		A4E075524A6887152DEFEEAE /* BackgroundSyncScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E58C53843443DB65D9ECF65 /* BackgroundSyncScheduler.swift */; };
+		A532A0E4FD00A4399A676EF5 /* SkylightPhotoModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFC3F3C805AB1B8376160CD5 /* SkylightPhotoModels.swift */; };
+		A5A1DEFBDCE0EEECC118ADB0 /* ReminderSyncPlannerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85D6CEEFD311AA853F74D5BF /* ReminderSyncPlannerTests.swift */; };
+		A826BCE19958797FD1D4E5A0 /* KeychainCredentialStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35D063F3D8E08723D47583D2 /* KeychainCredentialStore.swift */; };
+		AA383D28C32843DB7560B1A0 /* AppleNotesStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9BE6FFBC5263B1B4667F600 /* AppleNotesStore.swift */; };
+		AA532514DC0523A4E0FA3E27 /* SkylightAPIAuthenticationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 442A35ACCAF97B74FF628951 /* SkylightAPIAuthenticationTests.swift */; };
+		AC4962778F73B07EAF96F3E4 /* RemindersSyncView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E2482819FA5562E81F6EC04 /* RemindersSyncView.swift */; };
+		AF0A33509D3F7FE69B695DDD /* AppleNotesStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9BE6FFBC5263B1B4667F600 /* AppleNotesStore.swift */; };
+		AF801591AA492782CEA5429C /* SharedCloudKitFailure.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C67AE587F0AAFD7761F6176 /* SharedCloudKitFailure.swift */; };
+		B074D20C91B69C6805A928D9 /* MealPlanParserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A139E6CAA916CF7F890D65F /* MealPlanParserTests.swift */; };
+		B6141DE73A304BA978BEB983 /* DiagnosticsPrivacy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CD5ACF667CCF2DE12E11DC7 /* DiagnosticsPrivacy.swift */; };
+		B679E316E47E5B3106D3A062 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 93878526131184FC386B090C /* Sparkle */; };
+		B7D178415C82DD92426FADBB /* SkylightListModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 620A90B533DA3EE82A664DA9 /* SkylightListModels.swift */; };
+		B7DF7EEEA4DE3B1F75523F80 /* SkylightAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C93F27AC848129B1E407E2F /* SkylightAPIClient.swift */; };
+		B9ED2501FC01C4AC56EB7D04 /* SkylightAPIClient+Calendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = E24BB534F30B3E5893BF9833 /* SkylightAPIClient+Calendar.swift */; };
+		BB2D9C17BD32DEA793EC8726 /* RecipeModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52C45114D60340A5456BF920 /* RecipeModels.swift */; };
+		BD52BAE96197970A6678B499 /* SyncStateStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8057E00BF8C4DE1C56EBEAD /* SyncStateStore.swift */; };
+		BE6B6261B0784A4D39AD609E /* ActivityModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24BFF029E362A6EF1898C8BC /* ActivityModels.swift */; };
+		BF660CA356EBF8080F67818E /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 72AA540556EECE402F2AEC0E /* Sparkle */; };
+		C1E81EFCA5843B8D7CA6EB0C /* ChoresSyncView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF5D6C590CF258F01B541221 /* ChoresSyncView.swift */; };
+		C23A5420CFE37240D3AFE0D8 /* BackgroundSyncScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E58C53843443DB65D9ECF65 /* BackgroundSyncScheduler.swift */; };
+		C2966070AE9718ABCC73C895 /* SkylightBridgeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 147CB10BFA3E43BAD8DA667D /* SkylightBridgeApp.swift */; };
+		C2AA0BFBD199ADD5144D1F41 /* CrashReporting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75CCD71B5F0F9CA1B1F9D40F /* CrashReporting.swift */; };
+		C2C85276618E46C864115677 /* StringParsing.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB8DD82046C3EF9C38271899 /* StringParsing.swift */; };
+		C2CECFED2031E7300990AC94 /* OverviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F4CB462240D2A193D00463A /* OverviewView.swift */; };
+		C3C9723B7C5E8022AE5244CC /* AppleServiceSnapshots.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D2E8DF72F88AAAD04414853 /* AppleServiceSnapshots.swift */; };
+		C4248BB2A86085FCC4C1E272 /* SkylightAPIModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94CF9158039B76F357A313D9 /* SkylightAPIModels.swift */; };
+		C5758B2B9591CEE8212D4B5C /* RecipeNoteFormatterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FCF566964334BF1314486CF /* RecipeNoteFormatterTests.swift */; };
+		C5861836226596DC5201EE4C /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE035542271311AA1159E381 /* Components.swift */; };
+		C80A0876C3FBB571A2A56A50 /* ProcessSyncLock.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F44B8B524192AEE20F862C /* ProcessSyncLock.swift */; };
+		C8DAA5F6C57BB04CF09813D3 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 8EA5CD160E0A9ABC93EBF3ED /* AppIcon.icon */; };
+		CA2E2B0E22529EBC06C09FAF /* LocalFileAuthenticator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 022D92008EF02C37AB77FC21 /* LocalFileAuthenticator.swift */; };
+		CF6C80EC8ABF3B4BE83D23C7 /* RecipeParserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC29EC1DFBBC6BEC137E37F0 /* RecipeParserTests.swift */; };
+		D3B349D4ABC89086B6712D5A /* NavigationSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5EBF0898853A7A4DE5E227D /* NavigationSection.swift */; };
+		D41228437151C904A5A961D7 /* AppleNotesStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A51531575495F1075617576B /* AppleNotesStoreTests.swift */; };
+		D41358FDC24BD43845ADC969 /* SkylightAuthenticatedTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9419B0CEBBAE3A9DDC7EC111 /* SkylightAuthenticatedTransport.swift */; };
+		D5F34C87F1EFAC551A5FE83C /* SharedCloudBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = C33E43393A22CCA77A9ED1D7 /* SharedCloudBridge.swift */; };
+		D6E89FF4730B54D48D8C2B47 /* DiagnosticsPrivacy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CD5ACF667CCF2DE12E11DC7 /* DiagnosticsPrivacy.swift */; };
+		DA537D1B978F49AA195810D1 /* SkylightAPIClient+Lists.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E092A7E9BFF87153FB71083 /* SkylightAPIClient+Lists.swift */; };
+		DE132A061DE67C5EA6627565 /* SharedCloudKitFailure.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C67AE587F0AAFD7761F6176 /* SharedCloudKitFailure.swift */; };
+		DF00B12AD3BBA94FE2A6B78F /* DiagnosticsPrivacyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A9FADD5E878A13EC4DA61D6 /* DiagnosticsPrivacyTests.swift */; };
+		DF248A1239C0AF075DAB91B7 /* SkylightCalendarModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 853492BC71077A0FFDC0F079 /* SkylightCalendarModels.swift */; };
+		E2D12D55D95043FD659EAC44 /* MealPlanModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A8DE67FCB2F98F9BC18EE87 /* MealPlanModels.swift */; };
+		E32274AE2E33513B17E26DB2 /* MenuBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70C4E730E6886A542B5692CF /* MenuBarView.swift */; };
+		EA02237B3B40E8585F22DD87 /* ReminderListColorMetadataPlannerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95ED27C51D8E5BB939DE319C /* ReminderListColorMetadataPlannerTests.swift */; };
+		EABAA4F0013E30E92B246B8A /* NotesSyncView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0784358A6B29D4F60606F1A /* NotesSyncView.swift */; };
+		EACAB83357FE2B7F208CEE84 /* PhotosSyncView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D8CF6323CC7F6C2DA67D795 /* PhotosSyncView.swift */; };
+		EB085A90CEFC743EED031214 /* NavigationSectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7612B5FDD60EBDFB4B5A12FA /* NavigationSectionTests.swift */; };
+		EB82E7C2E7669CD054B43594 /* SelectedPhotoThumbnail.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21EF56EE79C56C42006C0C37 /* SelectedPhotoThumbnail.swift */; };
+		EBA52748BF62BA01E9F689B0 /* ReminderListMetadataPlanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = F82A252C02CBE06C12668B2A /* ReminderListMetadataPlanner.swift */; };
+		EBA7FDB86A7E0CFA46331D44 /* RecurrenceRuleConverter.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB408760685056FCF076130D /* RecurrenceRuleConverter.swift */; };
+		EE1F1F724708CC925823101B /* SupportPromptPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0467973CD7DD35E2320B506B /* SupportPromptPolicy.swift */; };
+		EE823D63D16A6E0ADDCBC753 /* SkylightMealModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = F409BF9D1392E10F8FDDF2D6 /* SkylightMealModels.swift */; };
+		EE85772FBB96A19AF4BBE397 /* ReminderListColorMetadataPlanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB9585F2C880AA8CD6400670 /* ReminderListColorMetadataPlanner.swift */; };
+		F265E2B09B328C8988F02616 /* Sentry in Frameworks */ = {isa = PBXBuildFile; productRef = 2610FACAB416DFBD0D16BF2F /* Sentry */; };
+		F43FC30C964CCB1F4A20F0B2 /* SkylightMealModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = F409BF9D1392E10F8FDDF2D6 /* SkylightMealModels.swift */; };
+		F453F2CBD9120A6CC4137207 /* ActivityModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24BFF029E362A6EF1898C8BC /* ActivityModels.swift */; };
+		F4CF7F56306B1E082A7014FA /* ReminderListColor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 601BC19E0E71C2D34E75BE47 /* ReminderListColor.swift */; };
+		F7EE1EBA07E592979D1CCD9A /* SkylightAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C93F27AC848129B1E407E2F /* SkylightAPIClient.swift */; };
+		FA493D0FE94723D9738E8A71 /* KeychainCredentialStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35D063F3D8E08723D47583D2 /* KeychainCredentialStore.swift */; };
+		FE09C485E326F33BB957DEE6 /* FeatureFlags.swift in Sources */ = {isa = PBXBuildFile; fileRef = 106E250720EE2D9FE7466099 /* FeatureFlags.swift */; };
+		FE66525FCC3A999E0662F0F7 /* ReminderListColor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 601BC19E0E71C2D34E75BE47 /* ReminderListColor.swift */; };
+		FF77D5051C2A3C6C6895F14A /* SupportPromptPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C2D6097BCF66FAF66D1952C /* SupportPromptPolicyTests.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		022D92008EF02C37AB77FC21 /* LocalFileAuthenticator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalFileAuthenticator.swift; sourceTree = "<group>"; };
+		0467973CD7DD35E2320B506B /* SupportPromptPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupportPromptPolicy.swift; sourceTree = "<group>"; };
+		046A49D628FA58FE25D4D056 /* PhotoDeduplication.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoDeduplication.swift; sourceTree = "<group>"; };
+		047AEB5DC1F8DE9D60011182 /* CloudReliabilityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudReliabilityTests.swift; sourceTree = "<group>"; };
+		0A9FADD5E878A13EC4DA61D6 /* DiagnosticsPrivacyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiagnosticsPrivacyTests.swift; sourceTree = "<group>"; };
+		0B974D398449B4D33FBA10C8 /* SkylightBridgeTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SkylightBridgeTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		0E2482819FA5562E81F6EC04 /* RemindersSyncView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemindersSyncView.swift; sourceTree = "<group>"; };
+		106E250720EE2D9FE7466099 /* FeatureFlags.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeatureFlags.swift; sourceTree = "<group>"; };
+		11375740A75FC1E162C6C9BB /* PhotoDeduplicationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoDeduplicationTests.swift; sourceTree = "<group>"; };
+		129514E0685E8957904F90FD /* FormURLEncoder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FormURLEncoder.swift; sourceTree = "<group>"; };
+		147CB10BFA3E43BAD8DA667D /* SkylightBridgeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkylightBridgeApp.swift; sourceTree = "<group>"; };
+		17D19CEFEE74C895929B81C5 /* LiveSkylightIntegrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveSkylightIntegrationTests.swift; sourceTree = "<group>"; };
+		1A1F9E295B1D53F9B9C5BC11 /* SkylightEndpointCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkylightEndpointCatalog.swift; sourceTree = "<group>"; };
+		1BCE52604DA9672051BE2E77 /* LiveOAuthAuthenticationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveOAuthAuthenticationTests.swift; sourceTree = "<group>"; };
+		1D2554AB4CEF32CC90DCF9F2 /* SyncState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncState.swift; sourceTree = "<group>"; };
+		21EF56EE79C56C42006C0C37 /* SelectedPhotoThumbnail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelectedPhotoThumbnail.swift; sourceTree = "<group>"; };
+		24BFF029E362A6EF1898C8BC /* ActivityModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityModels.swift; sourceTree = "<group>"; };
+		2B4B6FD55A25860BF0CA8D64 /* MealPlanParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MealPlanParser.swift; sourceTree = "<group>"; };
+		2D2E8DF72F88AAAD04414853 /* AppleServiceSnapshots.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleServiceSnapshots.swift; sourceTree = "<group>"; };
+		2DC118928C51882E2C61F177 /* ReminderTitleOnlyAdoptionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderTitleOnlyAdoptionTests.swift; sourceTree = "<group>"; };
+		2E84AA5E817D98B33A581D70 /* SyncStateIdentityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncStateIdentityTests.swift; sourceTree = "<group>"; };
+		2FED8F3B66ABF2BC49D2DB1D /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		3511B57BADC7F3C3F2509535 /* DonationPromptView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DonationPromptView.swift; sourceTree = "<group>"; };
+		35D063F3D8E08723D47583D2 /* KeychainCredentialStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainCredentialStore.swift; sourceTree = "<group>"; };
+		36EDE44A16A10252E2D7C087 /* RecurrenceRuleConverterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecurrenceRuleConverterTests.swift; sourceTree = "<group>"; };
+		37F46A27D096274CF4E41A19 /* SkylightAPIClient+Tasks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SkylightAPIClient+Tasks.swift"; sourceTree = "<group>"; };
+		3A2241D94F003605B48689EF /* ConfigurationViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfigurationViews.swift; sourceTree = "<group>"; };
+		3CD5ACF667CCF2DE12E11DC7 /* DiagnosticsPrivacy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiagnosticsPrivacy.swift; sourceTree = "<group>"; };
+		3E2625A3988474B5836E3D02 /* SyncCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncCoordinatorTests.swift; sourceTree = "<group>"; };
+		3F7E2F06A22B62741F989990 /* ActivityView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityView.swift; sourceTree = "<group>"; };
+		3F89D9D96409FEF59D3A5CA5 /* SkylightAPIClient+Photos.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SkylightAPIClient+Photos.swift"; sourceTree = "<group>"; };
+		442A35ACCAF97B74FF628951 /* SkylightAPIAuthenticationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkylightAPIAuthenticationTests.swift; sourceTree = "<group>"; };
+		4433E9141BE9016D630CF0DA /* SyncCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncCoordinator.swift; sourceTree = "<group>"; };
+		460E20E810452B51CB7828C8 /* AppleRemindersStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleRemindersStore.swift; sourceTree = "<group>"; };
+		493BBB6891D489910E49A369 /* SecurityHardeningTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SecurityHardeningTests.swift; sourceTree = "<group>"; };
+		4E58C53843443DB65D9ECF65 /* BackgroundSyncScheduler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundSyncScheduler.swift; sourceTree = "<group>"; };
+		52C45114D60340A5456BF920 /* RecipeModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecipeModels.swift; sourceTree = "<group>"; };
+		5D8CF6323CC7F6C2DA67D795 /* PhotosSyncView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotosSyncView.swift; sourceTree = "<group>"; };
+		5E092A7E9BFF87153FB71083 /* SkylightAPIClient+Lists.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SkylightAPIClient+Lists.swift"; sourceTree = "<group>"; };
+		5F4CB462240D2A193D00463A /* OverviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverviewView.swift; sourceTree = "<group>"; };
+		601BC19E0E71C2D34E75BE47 /* ReminderListColor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderListColor.swift; sourceTree = "<group>"; };
+		620A90B533DA3EE82A664DA9 /* SkylightListModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkylightListModels.swift; sourceTree = "<group>"; };
+		64DC815782963735E917BA30 /* PhotoNameGeneratorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoNameGeneratorTests.swift; sourceTree = "<group>"; };
+		6A8E624ACAF6DB6EEFE5C7B2 /* SkylightAPIClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkylightAPIClientTests.swift; sourceTree = "<group>"; };
+		70C4E730E6886A542B5692CF /* MenuBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarView.swift; sourceTree = "<group>"; };
+		71E63A2D261D994B437343FE /* AppConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppConfiguration.swift; sourceTree = "<group>"; };
+		7481F31C8A5654B67CB94FF9 /* ChoreSyncModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChoreSyncModels.swift; sourceTree = "<group>"; };
+		75CCD71B5F0F9CA1B1F9D40F /* CrashReporting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CrashReporting.swift; sourceTree = "<group>"; };
+		7612B5FDD60EBDFB4B5A12FA /* NavigationSectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationSectionTests.swift; sourceTree = "<group>"; };
+		7624F9D3830D05F4CE165FF6 /* SidebarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarView.swift; sourceTree = "<group>"; };
+		79942BBD6BD8A41F4B4D7649 /* SkylightAPIDecodingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkylightAPIDecodingTests.swift; sourceTree = "<group>"; };
+		7A8DE67FCB2F98F9BC18EE87 /* MealPlanModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MealPlanModels.swift; sourceTree = "<group>"; };
+		7C93F27AC848129B1E407E2F /* SkylightAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkylightAPIClient.swift; sourceTree = "<group>"; };
+		7FCF566964334BF1314486CF /* RecipeNoteFormatterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecipeNoteFormatterTests.swift; sourceTree = "<group>"; };
+		853492BC71077A0FFDC0F079 /* SkylightCalendarModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkylightCalendarModels.swift; sourceTree = "<group>"; };
+		85D6CEEFD311AA853F74D5BF /* ReminderSyncPlannerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderSyncPlannerTests.swift; sourceTree = "<group>"; };
+		89B892576539867335CB27E4 /* SkylightSessionManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkylightSessionManagerTests.swift; sourceTree = "<group>"; };
+		8A1C89FEE7517B4FED2EECEB /* RecipeNoteFormatter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecipeNoteFormatter.swift; sourceTree = "<group>"; };
+		8C2D6097BCF66FAF66D1952C /* SupportPromptPolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupportPromptPolicyTests.swift; sourceTree = "<group>"; };
+		8C67AE587F0AAFD7761F6176 /* SharedCloudKitFailure.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedCloudKitFailure.swift; sourceTree = "<group>"; };
+		8D1D676F58D56D12E97E80D5 /* ReminderListMetadataPlannerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderListMetadataPlannerTests.swift; sourceTree = "<group>"; };
+		8EA5CD160E0A9ABC93EBF3ED /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = AppIcon.icon; sourceTree = "<group>"; };
+		91665A9D6ACB177B51121830 /* ReminderSyncPlanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderSyncPlanner.swift; sourceTree = "<group>"; };
+		926FAE93D71635C135084375 /* ReminderSyncModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderSyncModels.swift; sourceTree = "<group>"; };
+		9419B0CEBBAE3A9DDC7EC111 /* SkylightAuthenticatedTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkylightAuthenticatedTransport.swift; sourceTree = "<group>"; };
+		94CF9158039B76F357A313D9 /* SkylightAPIModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkylightAPIModels.swift; sourceTree = "<group>"; };
+		95ED27C51D8E5BB939DE319C /* ReminderListColorMetadataPlannerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderListColorMetadataPlannerTests.swift; sourceTree = "<group>"; };
+		99838A61C1EEFB7F3321E01B /* ChoreSyncPlannerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChoreSyncPlannerTests.swift; sourceTree = "<group>"; };
+		9A139E6CAA916CF7F890D65F /* MealPlanParserTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MealPlanParserTests.swift; sourceTree = "<group>"; };
+		9C6225337D1A6813E077B144 /* SkylightTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkylightTransport.swift; sourceTree = "<group>"; };
+		9F65DE083913090C63FBB678 /* SkylightAPIClient+Meals.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SkylightAPIClient+Meals.swift"; sourceTree = "<group>"; };
+		A000D6D12759B55BCF264072 /* ApplePhotoLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApplePhotoLibrary.swift; sourceTree = "<group>"; };
+		A1F44B8B524192AEE20F862C /* ProcessSyncLock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessSyncLock.swift; sourceTree = "<group>"; };
+		A43443DC072015FB9914DCD8 /* AppStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStore.swift; sourceTree = "<group>"; };
+		A51531575495F1075617576B /* AppleNotesStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleNotesStoreTests.swift; sourceTree = "<group>"; };
+		A7A1075452769C64EBF75E26 /* PhotoNameGenerator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoNameGenerator.swift; sourceTree = "<group>"; };
+		A9BE6FFBC5263B1B4667F600 /* AppleNotesStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleNotesStore.swift; sourceTree = "<group>"; };
+		AC29EC1DFBBC6BEC137E37F0 /* RecipeParserTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecipeParserTests.swift; sourceTree = "<group>"; };
+		AE38C95F3B3F940CFE881519 /* SkylightAPIClient+Core.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SkylightAPIClient+Core.swift"; sourceTree = "<group>"; };
+		AF5D6C590CF258F01B541221 /* ChoresSyncView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChoresSyncView.swift; sourceTree = "<group>"; };
+		AFC3F3C805AB1B8376160CD5 /* SkylightPhotoModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkylightPhotoModels.swift; sourceTree = "<group>"; };
+		B423431DCAD4DB222C4B03CA /* SkylightBridge.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SkylightBridge.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B588E0F106DDE549A4DFF109 /* RecipeParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecipeParser.swift; sourceTree = "<group>"; };
+		BAF36ACE3167A6D8F324558B /* ChoreSyncPlanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChoreSyncPlanner.swift; sourceTree = "<group>"; };
+		BB408760685056FCF076130D /* RecurrenceRuleConverter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecurrenceRuleConverter.swift; sourceTree = "<group>"; };
+		BB8DD82046C3EF9C38271899 /* StringParsing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StringParsing.swift; sourceTree = "<group>"; };
+		BC32737C72C99D588E981A95 /* AppleRemindersFetchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleRemindersFetchTests.swift; sourceTree = "<group>"; };
+		C02BBFF3C1FDFCE3958FBCAA /* ConfigurationStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfigurationStore.swift; sourceTree = "<group>"; };
+		C33E43393A22CCA77A9ED1D7 /* SharedCloudBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedCloudBridge.swift; sourceTree = "<group>"; };
+		C7AAA5DE0D1751B0234D72FF /* SharedCloudKitFailureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedCloudKitFailureTests.swift; sourceTree = "<group>"; };
+		CE035542271311AA1159E381 /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
+		D0097EE7D02EE39C1A96D721 /* SkylightSessionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkylightSessionManager.swift; sourceTree = "<group>"; };
+		D5EBF0898853A7A4DE5E227D /* NavigationSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationSection.swift; sourceTree = "<group>"; };
+		DA0C4A60BDFC5C3789B502EB /* RecipeIntelligence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecipeIntelligence.swift; sourceTree = "<group>"; };
+		DD2756D6625B7709433D116F /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
+		E0784358A6B29D4F60606F1A /* NotesSyncView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotesSyncView.swift; sourceTree = "<group>"; };
+		E24BB534F30B3E5893BF9833 /* SkylightAPIClient+Calendar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SkylightAPIClient+Calendar.swift"; sourceTree = "<group>"; };
+		E3D1F045850A6874E1E055C8 /* SystemSecurityDiagnostics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemSecurityDiagnostics.swift; sourceTree = "<group>"; };
+		E8057E00BF8C4DE1C56EBEAD /* SyncStateStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncStateStore.swift; sourceTree = "<group>"; };
+		EB9585F2C880AA8CD6400670 /* ReminderListColorMetadataPlanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderListColorMetadataPlanner.swift; sourceTree = "<group>"; };
+		ED0FC34A285E05770D0C7652 /* SkylightCoreModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkylightCoreModels.swift; sourceTree = "<group>"; };
+		F07C5EB75C268F83CC713945 /* ImageConversionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageConversionService.swift; sourceTree = "<group>"; };
+		F409BF9D1392E10F8FDDF2D6 /* SkylightMealModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkylightMealModels.swift; sourceTree = "<group>"; };
+		F82A252C02CBE06C12668B2A /* ReminderListMetadataPlanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderListMetadataPlanner.swift; sourceTree = "<group>"; };
+		F9C6629CA569D527C6FC1E7D /* SkylightOAuthAuthenticator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkylightOAuthAuthenticator.swift; sourceTree = "<group>"; };
+		FCDF8384EA7A0F47F8FC9BF8 /* SkylightTaskModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkylightTaskModels.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		487E2DACF0EA61CE43B0CE88 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				354D950B1E2F86E12023058C /* SkylightBridgeShared in Frameworks */,
+				BF660CA356EBF8080F67818E /* Sparkle in Frameworks */,
+				1D50A008F11DF4FB6EAD2FD3 /* Sentry in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		EC6F0E00C41A61141757D2E3 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2E93E1A2ADD4396190BE2983 /* SkylightBridgeShared in Frameworks */,
+				B679E316E47E5B3106D3A062 /* Sparkle in Frameworks */,
+				F265E2B09B328C8988F02616 /* Sentry in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		2068645B2D03E56576184286 /* SkylightBridge */ = {
+			isa = PBXGroup;
+			children = (
+				A269DDCA3865DFE8789DE972 /* App */,
+				62DD54BB08BBDED329B233F4 /* Models */,
+				FD56278F03510A9006FC148F /* Services */,
+				7F93FC1FA559E766BAF0CCF6 /* Stores */,
+				8D5A030AB7A1C855BE7A5E5E /* Support */,
+				5D1B8C1FDF1118DD381E5484 /* Views */,
+			);
+			name = SkylightBridge;
+			path = Sources/SkylightBridge;
+			sourceTree = "<group>";
+		};
+		4F1500498F71E044FF74B49F /* Diagnostics */ = {
+			isa = PBXGroup;
+			children = (
+				75CCD71B5F0F9CA1B1F9D40F /* CrashReporting.swift */,
+				3CD5ACF667CCF2DE12E11DC7 /* DiagnosticsPrivacy.swift */,
+			);
+			path = Diagnostics;
+			sourceTree = "<group>";
+		};
+		5D1B8C1FDF1118DD381E5484 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				3F7E2F06A22B62741F989990 /* ActivityView.swift */,
+				AF5D6C590CF258F01B541221 /* ChoresSyncView.swift */,
+				CE035542271311AA1159E381 /* Components.swift */,
+				3A2241D94F003605B48689EF /* ConfigurationViews.swift */,
+				2FED8F3B66ABF2BC49D2DB1D /* ContentView.swift */,
+				3511B57BADC7F3C3F2509535 /* DonationPromptView.swift */,
+				70C4E730E6886A542B5692CF /* MenuBarView.swift */,
+				E0784358A6B29D4F60606F1A /* NotesSyncView.swift */,
+				DD2756D6625B7709433D116F /* OnboardingView.swift */,
+				5F4CB462240D2A193D00463A /* OverviewView.swift */,
+				5D8CF6323CC7F6C2DA67D795 /* PhotosSyncView.swift */,
+				0E2482819FA5562E81F6EC04 /* RemindersSyncView.swift */,
+				21EF56EE79C56C42006C0C37 /* SelectedPhotoThumbnail.swift */,
+				7624F9D3830D05F4CE165FF6 /* SidebarView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		62DD54BB08BBDED329B233F4 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				24BFF029E362A6EF1898C8BC /* ActivityModels.swift */,
+				71E63A2D261D994B437343FE /* AppConfiguration.swift */,
+				2D2E8DF72F88AAAD04414853 /* AppleServiceSnapshots.swift */,
+				7481F31C8A5654B67CB94FF9 /* ChoreSyncModels.swift */,
+				7A8DE67FCB2F98F9BC18EE87 /* MealPlanModels.swift */,
+				D5EBF0898853A7A4DE5E227D /* NavigationSection.swift */,
+				52C45114D60340A5456BF920 /* RecipeModels.swift */,
+				926FAE93D71635C135084375 /* ReminderSyncModels.swift */,
+				94CF9158039B76F357A313D9 /* SkylightAPIModels.swift */,
+				853492BC71077A0FFDC0F079 /* SkylightCalendarModels.swift */,
+				ED0FC34A285E05770D0C7652 /* SkylightCoreModels.swift */,
+				620A90B533DA3EE82A664DA9 /* SkylightListModels.swift */,
+				F409BF9D1392E10F8FDDF2D6 /* SkylightMealModels.swift */,
+				AFC3F3C805AB1B8376160CD5 /* SkylightPhotoModels.swift */,
+				FCDF8384EA7A0F47F8FC9BF8 /* SkylightTaskModels.swift */,
+				1D2554AB4CEF32CC90DCF9F2 /* SyncState.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		7F93FC1FA559E766BAF0CCF6 /* Stores */ = {
+			isa = PBXGroup;
+			children = (
+				A43443DC072015FB9914DCD8 /* AppStore.swift */,
+				C02BBFF3C1FDFCE3958FBCAA /* ConfigurationStore.swift */,
+				E8057E00BF8C4DE1C56EBEAD /* SyncStateStore.swift */,
+			);
+			path = Stores;
+			sourceTree = "<group>";
+		};
+		8D5A030AB7A1C855BE7A5E5E /* Support */ = {
+			isa = PBXGroup;
+			children = (
+				106E250720EE2D9FE7466099 /* FeatureFlags.swift */,
+				129514E0685E8957904F90FD /* FormURLEncoder.swift */,
+				BB408760685056FCF076130D /* RecurrenceRuleConverter.swift */,
+				8C67AE587F0AAFD7761F6176 /* SharedCloudKitFailure.swift */,
+				1A1F9E295B1D53F9B9C5BC11 /* SkylightEndpointCatalog.swift */,
+				BB8DD82046C3EF9C38271899 /* StringParsing.swift */,
+				4F1500498F71E044FF74B49F /* Diagnostics */,
+			);
+			path = Support;
+			sourceTree = "<group>";
+		};
+		95CBA0F7DE2EF9E231E8AF1B = {
+			isa = PBXGroup;
+			children = (
+				F51C168913C4E0EBCCA394F9 /* Resources */,
+				2068645B2D03E56576184286 /* SkylightBridge */,
+				B1AE049C5332E3ABFEE13A16 /* SkylightBridgeTests */,
+				F00C969AD811253D31BB1A13 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A269DDCA3865DFE8789DE972 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				147CB10BFA3E43BAD8DA667D /* SkylightBridgeApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		B1AE049C5332E3ABFEE13A16 /* SkylightBridgeTests */ = {
+			isa = PBXGroup;
+			children = (
+				A51531575495F1075617576B /* AppleNotesStoreTests.swift */,
+				BC32737C72C99D588E981A95 /* AppleRemindersFetchTests.swift */,
+				99838A61C1EEFB7F3321E01B /* ChoreSyncPlannerTests.swift */,
+				047AEB5DC1F8DE9D60011182 /* CloudReliabilityTests.swift */,
+				0A9FADD5E878A13EC4DA61D6 /* DiagnosticsPrivacyTests.swift */,
+				1BCE52604DA9672051BE2E77 /* LiveOAuthAuthenticationTests.swift */,
+				17D19CEFEE74C895929B81C5 /* LiveSkylightIntegrationTests.swift */,
+				9A139E6CAA916CF7F890D65F /* MealPlanParserTests.swift */,
+				7612B5FDD60EBDFB4B5A12FA /* NavigationSectionTests.swift */,
+				11375740A75FC1E162C6C9BB /* PhotoDeduplicationTests.swift */,
+				64DC815782963735E917BA30 /* PhotoNameGeneratorTests.swift */,
+				7FCF566964334BF1314486CF /* RecipeNoteFormatterTests.swift */,
+				AC29EC1DFBBC6BEC137E37F0 /* RecipeParserTests.swift */,
+				36EDE44A16A10252E2D7C087 /* RecurrenceRuleConverterTests.swift */,
+				95ED27C51D8E5BB939DE319C /* ReminderListColorMetadataPlannerTests.swift */,
+				8D1D676F58D56D12E97E80D5 /* ReminderListMetadataPlannerTests.swift */,
+				85D6CEEFD311AA853F74D5BF /* ReminderSyncPlannerTests.swift */,
+				2DC118928C51882E2C61F177 /* ReminderTitleOnlyAdoptionTests.swift */,
+				493BBB6891D489910E49A369 /* SecurityHardeningTests.swift */,
+				C7AAA5DE0D1751B0234D72FF /* SharedCloudKitFailureTests.swift */,
+				442A35ACCAF97B74FF628951 /* SkylightAPIAuthenticationTests.swift */,
+				6A8E624ACAF6DB6EEFE5C7B2 /* SkylightAPIClientTests.swift */,
+				79942BBD6BD8A41F4B4D7649 /* SkylightAPIDecodingTests.swift */,
+				89B892576539867335CB27E4 /* SkylightSessionManagerTests.swift */,
+				8C2D6097BCF66FAF66D1952C /* SupportPromptPolicyTests.swift */,
+				3E2625A3988474B5836E3D02 /* SyncCoordinatorTests.swift */,
+				2E84AA5E817D98B33A581D70 /* SyncStateIdentityTests.swift */,
+			);
+			name = SkylightBridgeTests;
+			path = Tests/SkylightBridgeTests;
+			sourceTree = "<group>";
+		};
+		F00C969AD811253D31BB1A13 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				B423431DCAD4DB222C4B03CA /* SkylightBridge.app */,
+				0B974D398449B4D33FBA10C8 /* SkylightBridgeTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		F51C168913C4E0EBCCA394F9 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				8EA5CD160E0A9ABC93EBF3ED /* AppIcon.icon */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		FD56278F03510A9006FC148F /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				A9BE6FFBC5263B1B4667F600 /* AppleNotesStore.swift */,
+				A000D6D12759B55BCF264072 /* ApplePhotoLibrary.swift */,
+				460E20E810452B51CB7828C8 /* AppleRemindersStore.swift */,
+				4E58C53843443DB65D9ECF65 /* BackgroundSyncScheduler.swift */,
+				BAF36ACE3167A6D8F324558B /* ChoreSyncPlanner.swift */,
+				F07C5EB75C268F83CC713945 /* ImageConversionService.swift */,
+				35D063F3D8E08723D47583D2 /* KeychainCredentialStore.swift */,
+				022D92008EF02C37AB77FC21 /* LocalFileAuthenticator.swift */,
+				2B4B6FD55A25860BF0CA8D64 /* MealPlanParser.swift */,
+				046A49D628FA58FE25D4D056 /* PhotoDeduplication.swift */,
+				A7A1075452769C64EBF75E26 /* PhotoNameGenerator.swift */,
+				A1F44B8B524192AEE20F862C /* ProcessSyncLock.swift */,
+				DA0C4A60BDFC5C3789B502EB /* RecipeIntelligence.swift */,
+				8A1C89FEE7517B4FED2EECEB /* RecipeNoteFormatter.swift */,
+				B588E0F106DDE549A4DFF109 /* RecipeParser.swift */,
+				601BC19E0E71C2D34E75BE47 /* ReminderListColor.swift */,
+				EB9585F2C880AA8CD6400670 /* ReminderListColorMetadataPlanner.swift */,
+				F82A252C02CBE06C12668B2A /* ReminderListMetadataPlanner.swift */,
+				91665A9D6ACB177B51121830 /* ReminderSyncPlanner.swift */,
+				C33E43393A22CCA77A9ED1D7 /* SharedCloudBridge.swift */,
+				7C93F27AC848129B1E407E2F /* SkylightAPIClient.swift */,
+				E24BB534F30B3E5893BF9833 /* SkylightAPIClient+Calendar.swift */,
+				AE38C95F3B3F940CFE881519 /* SkylightAPIClient+Core.swift */,
+				5E092A7E9BFF87153FB71083 /* SkylightAPIClient+Lists.swift */,
+				9F65DE083913090C63FBB678 /* SkylightAPIClient+Meals.swift */,
+				3F89D9D96409FEF59D3A5CA5 /* SkylightAPIClient+Photos.swift */,
+				37F46A27D096274CF4E41A19 /* SkylightAPIClient+Tasks.swift */,
+				9419B0CEBBAE3A9DDC7EC111 /* SkylightAuthenticatedTransport.swift */,
+				F9C6629CA569D527C6FC1E7D /* SkylightOAuthAuthenticator.swift */,
+				D0097EE7D02EE39C1A96D721 /* SkylightSessionManager.swift */,
+				9C6225337D1A6813E077B144 /* SkylightTransport.swift */,
+				0467973CD7DD35E2320B506B /* SupportPromptPolicy.swift */,
+				4433E9141BE9016D630CF0DA /* SyncCoordinator.swift */,
+				E3D1F045850A6874E1E055C8 /* SystemSecurityDiagnostics.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		9D15EB6625C6AE029C0E38C6 /* SkylightBridgeTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F7769BAD4F0339669BC1B313 /* Build configuration list for PBXNativeTarget "SkylightBridgeTests" */;
+			buildPhases = (
+				D212E47E197CD2A580FDA94D /* Sources */,
+				487E2DACF0EA61CE43B0CE88 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = SkylightBridgeTests;
+			packageProductDependencies = (
+				E77731F141D91172EEA4CCC3 /* SkylightBridgeShared */,
+				72AA540556EECE402F2AEC0E /* Sparkle */,
+				B2A403743D9E1BDB6AEADD0C /* Sentry */,
+			);
+			productName = SkylightBridgeTests;
+			productReference = 0B974D398449B4D33FBA10C8 /* SkylightBridgeTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		E9B58EDB4E450901E683B088 /* SkylightBridge */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A3FD59B1A0F46FA63207D997 /* Build configuration list for PBXNativeTarget "SkylightBridge" */;
+			buildPhases = (
+				0A10E5A7E02EA3628A6B64E2 /* Sources */,
+				487AF9B46E75C8CF1733C9F5 /* Resources */,
+				EC6F0E00C41A61141757D2E3 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = SkylightBridge;
+			packageProductDependencies = (
+				6492C6892703A629ACA9890F /* SkylightBridgeShared */,
+				93878526131184FC386B090C /* Sparkle */,
+				2610FACAB416DFBD0D16BF2F /* Sentry */,
+			);
+			productName = SkylightBridge;
+			productReference = B423431DCAD4DB222C4B03CA /* SkylightBridge.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		2B676B06D96A928E73164351 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					9D15EB6625C6AE029C0E38C6 = {
+						ProvisioningStyle = Manual;
+					};
+					E9B58EDB4E450901E683B088 = {
+						ProvisioningStyle = Manual;
+					};
+				};
+			};
+			buildConfigurationList = 211F64621C013C07657D253A /* Build configuration list for PBXProject "SkylightBridge" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 95CBA0F7DE2EF9E231E8AF1B;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				6BAF2BD08D31CD4A7F8B084D /* XCRemoteSwiftPackageReference "sentry-cocoa" */,
+				97F0F655746A4F32A9AEC2B3 /* XCRemoteSwiftPackageReference "skylight-bridge-ios" */,
+				E92D27DCB75D712A239267CA /* XCRemoteSwiftPackageReference "Sparkle" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = F00C969AD811253D31BB1A13 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				E9B58EDB4E450901E683B088 /* SkylightBridge */,
+				9D15EB6625C6AE029C0E38C6 /* SkylightBridgeTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		487AF9B46E75C8CF1733C9F5 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C8DAA5F6C57BB04CF09813D3 /* AppIcon.icon in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		0A10E5A7E02EA3628A6B64E2 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F453F2CBD9120A6CC4137207 /* ActivityModels.swift in Sources */,
+				24FDE8128ACAC9863A1C5C20 /* ActivityView.swift in Sources */,
+				604DFB73029B076652A7606C /* AppConfiguration.swift in Sources */,
+				8FDBFA85536652FF170D792D /* AppStore.swift in Sources */,
+				AA383D28C32843DB7560B1A0 /* AppleNotesStore.swift in Sources */,
+				0832288B5E46F3E977FE319B /* ApplePhotoLibrary.swift in Sources */,
+				0A20C1BAD0999FEE499DB068 /* AppleRemindersStore.swift in Sources */,
+				C3C9723B7C5E8022AE5244CC /* AppleServiceSnapshots.swift in Sources */,
+				A4E075524A6887152DEFEEAE /* BackgroundSyncScheduler.swift in Sources */,
+				4FA46B87080B6E2D159A9F75 /* ChoreSyncModels.swift in Sources */,
+				9EE85197C0B1D0B8846843F3 /* ChoreSyncPlanner.swift in Sources */,
+				C1E81EFCA5843B8D7CA6EB0C /* ChoresSyncView.swift in Sources */,
+				32691F328CB8DC96CB514282 /* Components.swift in Sources */,
+				5D37413564819C6EA3F6D95B /* ConfigurationStore.swift in Sources */,
+				851D2189DCD7ED56307B4A2C /* ConfigurationViews.swift in Sources */,
+				9971577B18A97BB3F332AD96 /* ContentView.swift in Sources */,
+				C2AA0BFBD199ADD5144D1F41 /* CrashReporting.swift in Sources */,
+				D6E89FF4730B54D48D8C2B47 /* DiagnosticsPrivacy.swift in Sources */,
+				046289774C134688D1C4D989 /* DonationPromptView.swift in Sources */,
+				13D700105C94AE253D07F8A4 /* FeatureFlags.swift in Sources */,
+				91075DABCF84C04A1A0E5B83 /* FormURLEncoder.swift in Sources */,
+				6478DC91B99214824161D056 /* ImageConversionService.swift in Sources */,
+				A826BCE19958797FD1D4E5A0 /* KeychainCredentialStore.swift in Sources */,
+				CA2E2B0E22529EBC06C09FAF /* LocalFileAuthenticator.swift in Sources */,
+				A391E3D51370E4A8ADCAD064 /* MealPlanModels.swift in Sources */,
+				04009BB21B4BBBA3A78E00E9 /* MealPlanParser.swift in Sources */,
+				E32274AE2E33513B17E26DB2 /* MenuBarView.swift in Sources */,
+				D3B349D4ABC89086B6712D5A /* NavigationSection.swift in Sources */,
+				0F5334DA911C8C02E2511E23 /* NotesSyncView.swift in Sources */,
+				037912239C3348083F51C2DA /* OnboardingView.swift in Sources */,
+				09FC62D43967E56590DB2056 /* OverviewView.swift in Sources */,
+				1FA8CCB8567A12E5F12E0E5C /* PhotoDeduplication.swift in Sources */,
+				0DBA085A9C33F4E983B76059 /* PhotoNameGenerator.swift in Sources */,
+				EACAB83357FE2B7F208CEE84 /* PhotosSyncView.swift in Sources */,
+				C80A0876C3FBB571A2A56A50 /* ProcessSyncLock.swift in Sources */,
+				09A2C2846304E700CE443E50 /* RecipeIntelligence.swift in Sources */,
+				BB2D9C17BD32DEA793EC8726 /* RecipeModels.swift in Sources */,
+				819754CE5525A5214D5C07B1 /* RecipeNoteFormatter.swift in Sources */,
+				8BA45CBFE556D0F9F93B26E2 /* RecipeParser.swift in Sources */,
+				EBA7FDB86A7E0CFA46331D44 /* RecurrenceRuleConverter.swift in Sources */,
+				FE66525FCC3A999E0662F0F7 /* ReminderListColor.swift in Sources */,
+				EE85772FBB96A19AF4BBE397 /* ReminderListColorMetadataPlanner.swift in Sources */,
+				01F3D103BF4AE97860FD4610 /* ReminderListMetadataPlanner.swift in Sources */,
+				1AA4F9788A86DEFC221E2CC5 /* ReminderSyncModels.swift in Sources */,
+				296972C0C26C8635B9711D81 /* ReminderSyncPlanner.swift in Sources */,
+				AC4962778F73B07EAF96F3E4 /* RemindersSyncView.swift in Sources */,
+				0FC54345D06145AACAAAC9AD /* SelectedPhotoThumbnail.swift in Sources */,
+				3A36B928312205EBDE4D1EF3 /* SharedCloudBridge.swift in Sources */,
+				DE132A061DE67C5EA6627565 /* SharedCloudKitFailure.swift in Sources */,
+				4488D5ED6E6A649D4C8620D9 /* SidebarView.swift in Sources */,
+				B9ED2501FC01C4AC56EB7D04 /* SkylightAPIClient+Calendar.swift in Sources */,
+				81AF57122902A79490322486 /* SkylightAPIClient+Core.swift in Sources */,
+				9E242980C4C74371767248D0 /* SkylightAPIClient+Lists.swift in Sources */,
+				86F7B3241C166382B330A451 /* SkylightAPIClient+Meals.swift in Sources */,
+				977527CFAB973D049EDE286E /* SkylightAPIClient+Photos.swift in Sources */,
+				3688043013C7705B8685E1D6 /* SkylightAPIClient+Tasks.swift in Sources */,
+				F7EE1EBA07E592979D1CCD9A /* SkylightAPIClient.swift in Sources */,
+				C4248BB2A86085FCC4C1E272 /* SkylightAPIModels.swift in Sources */,
+				5DCEC1E88D26208C67DDCC3C /* SkylightAuthenticatedTransport.swift in Sources */,
+				C2966070AE9718ABCC73C895 /* SkylightBridgeApp.swift in Sources */,
+				DF248A1239C0AF075DAB91B7 /* SkylightCalendarModels.swift in Sources */,
+				47BE73B84E388011DCF97FD4 /* SkylightCoreModels.swift in Sources */,
+				0F8509DA2BBAFEC483F5A12D /* SkylightEndpointCatalog.swift in Sources */,
+				34EEA2EBD493B59A8FDED68C /* SkylightListModels.swift in Sources */,
+				EE823D63D16A6E0ADDCBC753 /* SkylightMealModels.swift in Sources */,
+				53440E9F2BFC64C797879B3A /* SkylightOAuthAuthenticator.swift in Sources */,
+				65231BC7AF77410817F5951F /* SkylightPhotoModels.swift in Sources */,
+				51249BC77CA5BAAB94256D6B /* SkylightSessionManager.swift in Sources */,
+				0C9CCC09F2C174A980603137 /* SkylightTaskModels.swift in Sources */,
+				373A78B5688DC73B133E8E4F /* SkylightTransport.swift in Sources */,
+				C2C85276618E46C864115677 /* StringParsing.swift in Sources */,
+				EE1F1F724708CC925823101B /* SupportPromptPolicy.swift in Sources */,
+				935D15E00AC8B86EF1139592 /* SyncCoordinator.swift in Sources */,
+				4D4B8A1CB3063387216DEF13 /* SyncState.swift in Sources */,
+				BD52BAE96197970A6678B499 /* SyncStateStore.swift in Sources */,
+				4E977193F6AB8A17BB543252 /* SystemSecurityDiagnostics.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D212E47E197CD2A580FDA94D /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BE6B6261B0784A4D39AD609E /* ActivityModels.swift in Sources */,
+				05A4093D2591D61B737500A7 /* ActivityView.swift in Sources */,
+				9EE4B944B260446605BF1057 /* AppConfiguration.swift in Sources */,
+				7C8265031DF83A11B5A8E343 /* AppStore.swift in Sources */,
+				AF0A33509D3F7FE69B695DDD /* AppleNotesStore.swift in Sources */,
+				D41228437151C904A5A961D7 /* AppleNotesStoreTests.swift in Sources */,
+				1DDCEE46EBE0904841CBF207 /* ApplePhotoLibrary.swift in Sources */,
+				166F3C80C550C46F65227F0A /* AppleRemindersFetchTests.swift in Sources */,
+				25B4132298F47D2338E56E56 /* AppleRemindersStore.swift in Sources */,
+				749A4327C7C2751D033838D3 /* AppleServiceSnapshots.swift in Sources */,
+				C23A5420CFE37240D3AFE0D8 /* BackgroundSyncScheduler.swift in Sources */,
+				A2C6C207F049C6BAEF2BF946 /* ChoreSyncModels.swift in Sources */,
+				1D585F5918024075BEFDFFCC /* ChoreSyncPlanner.swift in Sources */,
+				0DCBAF37E9E13A185A3D0E3F /* ChoreSyncPlannerTests.swift in Sources */,
+				033FA792DCB7B44E461E241C /* ChoresSyncView.swift in Sources */,
+				08AFF7E45EA7FC07542B1DE5 /* CloudReliabilityTests.swift in Sources */,
+				C5861836226596DC5201EE4C /* Components.swift in Sources */,
+				10B6F17C2774377A988752B8 /* ConfigurationStore.swift in Sources */,
+				4AC4285F54658F9B363A7B49 /* ConfigurationViews.swift in Sources */,
+				7C020DF7F6AF2BFF36B43050 /* ContentView.swift in Sources */,
+				69C97AF2A863861D69ABF3E4 /* CrashReporting.swift in Sources */,
+				B6141DE73A304BA978BEB983 /* DiagnosticsPrivacy.swift in Sources */,
+				DF00B12AD3BBA94FE2A6B78F /* DiagnosticsPrivacyTests.swift in Sources */,
+				11078301BE50CC4CC2A8A75A /* DonationPromptView.swift in Sources */,
+				FE09C485E326F33BB957DEE6 /* FeatureFlags.swift in Sources */,
+				0E150AFF5D2ED57C18F1552C /* FormURLEncoder.swift in Sources */,
+				53708B68399D3D7462174853 /* ImageConversionService.swift in Sources */,
+				FA493D0FE94723D9738E8A71 /* KeychainCredentialStore.swift in Sources */,
+				84FF0BB0D8110FDDFB3C1CC2 /* LiveOAuthAuthenticationTests.swift in Sources */,
+				61A203B3A27AFAF85C0A0DBB /* LiveSkylightIntegrationTests.swift in Sources */,
+				23BC016CF8D5DA0A51AA25D9 /* LocalFileAuthenticator.swift in Sources */,
+				E2D12D55D95043FD659EAC44 /* MealPlanModels.swift in Sources */,
+				60CAC737FFC62E2AFCCF4DE4 /* MealPlanParser.swift in Sources */,
+				B074D20C91B69C6805A928D9 /* MealPlanParserTests.swift in Sources */,
+				4C157AD13E60A8B88D255C33 /* MenuBarView.swift in Sources */,
+				2C467184283AB7D1FABA346C /* NavigationSection.swift in Sources */,
+				EB085A90CEFC743EED031214 /* NavigationSectionTests.swift in Sources */,
+				EABAA4F0013E30E92B246B8A /* NotesSyncView.swift in Sources */,
+				90730B783E294922559B207E /* OnboardingView.swift in Sources */,
+				C2CECFED2031E7300990AC94 /* OverviewView.swift in Sources */,
+				565DA9D77D6BDE5F02CE6C9E /* PhotoDeduplication.swift in Sources */,
+				68FDDDDEAE96F45001989058 /* PhotoDeduplicationTests.swift in Sources */,
+				5F5AE3BF0B45F0A61F8FF6B6 /* PhotoNameGenerator.swift in Sources */,
+				915C6DB3C66A7AD24209E13C /* PhotoNameGeneratorTests.swift in Sources */,
+				764D61D950314A7D4B502B06 /* PhotosSyncView.swift in Sources */,
+				5BC0AC7748243933879A1DE8 /* ProcessSyncLock.swift in Sources */,
+				7B64ABEE8AC08C15E97BC84F /* RecipeIntelligence.swift in Sources */,
+				086B0D94645624F1C280CFE2 /* RecipeModels.swift in Sources */,
+				5249391A029559D7B3BA8D92 /* RecipeNoteFormatter.swift in Sources */,
+				C5758B2B9591CEE8212D4B5C /* RecipeNoteFormatterTests.swift in Sources */,
+				3B16E6565A5B04F7457A2ADB /* RecipeParser.swift in Sources */,
+				CF6C80EC8ABF3B4BE83D23C7 /* RecipeParserTests.swift in Sources */,
+				8932409E8FAC0B8C917C8D77 /* RecurrenceRuleConverter.swift in Sources */,
+				05BD7A05F139B2E87EA8D709 /* RecurrenceRuleConverterTests.swift in Sources */,
+				F4CF7F56306B1E082A7014FA /* ReminderListColor.swift in Sources */,
+				5DC0D251C3CBDE7F5E621499 /* ReminderListColorMetadataPlanner.swift in Sources */,
+				EA02237B3B40E8585F22DD87 /* ReminderListColorMetadataPlannerTests.swift in Sources */,
+				EBA52748BF62BA01E9F689B0 /* ReminderListMetadataPlanner.swift in Sources */,
+				A4A3E46D9D292DB309570436 /* ReminderListMetadataPlannerTests.swift in Sources */,
+				0C28893F6E499758A25358D1 /* ReminderSyncModels.swift in Sources */,
+				7C464D6F50F3F7095AE31F2A /* ReminderSyncPlanner.swift in Sources */,
+				A5A1DEFBDCE0EEECC118ADB0 /* ReminderSyncPlannerTests.swift in Sources */,
+				658D6A4157488A054048D8EC /* ReminderTitleOnlyAdoptionTests.swift in Sources */,
+				2A589D8C158826243F74FCB3 /* RemindersSyncView.swift in Sources */,
+				14870CB11F669ED6F2B0FF48 /* SecurityHardeningTests.swift in Sources */,
+				EB82E7C2E7669CD054B43594 /* SelectedPhotoThumbnail.swift in Sources */,
+				D5F34C87F1EFAC551A5FE83C /* SharedCloudBridge.swift in Sources */,
+				AF801591AA492782CEA5429C /* SharedCloudKitFailure.swift in Sources */,
+				2AB6EF9E70CEC3B7BE20805E /* SharedCloudKitFailureTests.swift in Sources */,
+				9592FDC16EE25A940A4CF005 /* SidebarView.swift in Sources */,
+				AA532514DC0523A4E0FA3E27 /* SkylightAPIAuthenticationTests.swift in Sources */,
+				9DEBE485773E488E430FB3D4 /* SkylightAPIClient+Calendar.swift in Sources */,
+				52A663AC25CE4D1ECE27DB9B /* SkylightAPIClient+Core.swift in Sources */,
+				DA537D1B978F49AA195810D1 /* SkylightAPIClient+Lists.swift in Sources */,
+				7414174BCA12D4DF72E73B91 /* SkylightAPIClient+Meals.swift in Sources */,
+				3500BD24E0C0F84574D81DC6 /* SkylightAPIClient+Photos.swift in Sources */,
+				67FDC639805E0F590BAE42EC /* SkylightAPIClient+Tasks.swift in Sources */,
+				B7DF7EEEA4DE3B1F75523F80 /* SkylightAPIClient.swift in Sources */,
+				A310A3557C3F66F8E0C71914 /* SkylightAPIClientTests.swift in Sources */,
+				255910BD0BC6B5E71D996321 /* SkylightAPIDecodingTests.swift in Sources */,
+				5FE9FB10E9E948D62E1E98D4 /* SkylightAPIModels.swift in Sources */,
+				D41358FDC24BD43845ADC969 /* SkylightAuthenticatedTransport.swift in Sources */,
+				19A5ED468F6BD92644CE5B8D /* SkylightBridgeApp.swift in Sources */,
+				12967EC16672AE2017DEAE0B /* SkylightCalendarModels.swift in Sources */,
+				220FA72DF7A759A0AB7C28BF /* SkylightCoreModels.swift in Sources */,
+				850A3DBE3430352FE55A9E68 /* SkylightEndpointCatalog.swift in Sources */,
+				B7D178415C82DD92426FADBB /* SkylightListModels.swift in Sources */,
+				F43FC30C964CCB1F4A20F0B2 /* SkylightMealModels.swift in Sources */,
+				205529CDDD0E43AA3E39E89A /* SkylightOAuthAuthenticator.swift in Sources */,
+				A532A0E4FD00A4399A676EF5 /* SkylightPhotoModels.swift in Sources */,
+				2749A98932986E41364EFB41 /* SkylightSessionManager.swift in Sources */,
+				3F887E9B6470788BD22B2E70 /* SkylightSessionManagerTests.swift in Sources */,
+				7EA0EF70B29D0B47F709A1D4 /* SkylightTaskModels.swift in Sources */,
+				951B6E7E2481729D05876FB2 /* SkylightTransport.swift in Sources */,
+				20A6A1F4EA6B4BAA94559572 /* StringParsing.swift in Sources */,
+				4D5C4A90961245B48526E2AE /* SupportPromptPolicy.swift in Sources */,
+				FF77D5051C2A3C6C6895F14A /* SupportPromptPolicyTests.swift in Sources */,
+				539292C031B29420D21E0D04 /* SyncCoordinator.swift in Sources */,
+				23819CCB2E8C2C02FBDFDEA3 /* SyncCoordinatorTests.swift in Sources */,
+				0CD44F1A86F8051D2D1DAD8C /* SyncState.swift in Sources */,
+				55A51E4D5638FCB043F7EF2D /* SyncStateIdentityTests.swift in Sources */,
+				0832DE9C69D58EB0DB2E7765 /* SyncStateStore.swift in Sources */,
+				1351E442BA6078926C9D5392 /* SystemSecurityDiagnostics.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		27A99F756BA13E391623A525 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				INFOPLIST_FILE = Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.oliverames.SkylightBridge;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		5282AEA0F8A68B6FDC2C56BF /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.oliverames.SkylightBridgeTests;
+				PRODUCT_MODULE_NAME = SkylightBridge;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		5681C86A9B15C7198875F217 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		81B2CD9C8932D29FA943359E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				INFOPLIST_FILE = Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.oliverames.SkylightBridge;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		AF1620AFA785BC95EDBA604F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		D52CFF44A28EF963FCCD6038 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.oliverames.SkylightBridgeTests;
+				PRODUCT_MODULE_NAME = SkylightBridge;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		211F64621C013C07657D253A /* Build configuration list for PBXProject "SkylightBridge" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5681C86A9B15C7198875F217 /* Debug */,
+				AF1620AFA785BC95EDBA604F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		A3FD59B1A0F46FA63207D997 /* Build configuration list for PBXNativeTarget "SkylightBridge" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				27A99F756BA13E391623A525 /* Debug */,
+				81B2CD9C8932D29FA943359E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		F7769BAD4F0339669BC1B313 /* Build configuration list for PBXNativeTarget "SkylightBridgeTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D52CFF44A28EF963FCCD6038 /* Debug */,
+				5282AEA0F8A68B6FDC2C56BF /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		6BAF2BD08D31CD4A7F8B084D /* XCRemoteSwiftPackageReference "sentry-cocoa" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/getsentry/sentry-cocoa";
+			requirement = {
+				kind = exactVersion;
+				version = 9.31.0;
+			};
+		};
+		97F0F655746A4F32A9AEC2B3 /* XCRemoteSwiftPackageReference "skylight-bridge-ios" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/oliverames/skylight-bridge-ios.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.1.9;
+			};
+		};
+		E92D27DCB75D712A239267CA /* XCRemoteSwiftPackageReference "Sparkle" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sparkle-project/Sparkle";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.9.4;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		2610FACAB416DFBD0D16BF2F /* Sentry */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 6BAF2BD08D31CD4A7F8B084D /* XCRemoteSwiftPackageReference "sentry-cocoa" */;
+			productName = Sentry;
+		};
+		6492C6892703A629ACA9890F /* SkylightBridgeShared */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 97F0F655746A4F32A9AEC2B3 /* XCRemoteSwiftPackageReference "skylight-bridge-ios" */;
+			productName = SkylightBridgeShared;
+		};
+		72AA540556EECE402F2AEC0E /* Sparkle */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = E92D27DCB75D712A239267CA /* XCRemoteSwiftPackageReference "Sparkle" */;
+			productName = Sparkle;
+		};
+		93878526131184FC386B090C /* Sparkle */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = E92D27DCB75D712A239267CA /* XCRemoteSwiftPackageReference "Sparkle" */;
+			productName = Sparkle;
+		};
+		B2A403743D9E1BDB6AEADD0C /* Sentry */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 6BAF2BD08D31CD4A7F8B084D /* XCRemoteSwiftPackageReference "sentry-cocoa" */;
+			productName = Sentry;
+		};
+		E77731F141D91172EEA4CCC3 /* SkylightBridgeShared */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 97F0F655746A4F32A9AEC2B3 /* XCRemoteSwiftPackageReference "skylight-bridge-ios" */;
+			productName = SkylightBridgeShared;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 2B676B06D96A928E73164351 /* Project object */;
+}
