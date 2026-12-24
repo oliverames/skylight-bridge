@@ -41,6 +41,13 @@ struct ContentView: View {
             )
             .interactiveDismissDisabled()
         }
+        .sheet(item: webSignInBinding) { signIn in
+            SkylightWebSignInView(
+                signIn: signIn,
+                finish: { result in Task { await store.finishWebSignIn(result) } },
+                cancel: { store.cancelWebSignIn(signIn) }
+            )
+        }
         .sheet(isPresented: donationPromptBinding) {
             DonationPromptView(
                 syncedChangeCount: store.lifetimeAppliedChanges,
@@ -49,6 +56,13 @@ struct ContentView: View {
                 onDontAskAgain: { store.donationPromptNever() }
             )
         }
+    }
+
+    private var webSignInBinding: Binding<SkylightWebSignIn?> {
+        Binding(
+            get: { store.webSignIn },
+            set: { if $0 == nil, let signIn = store.webSignIn { store.cancelWebSignIn(signIn) } }
+        )
     }
 
     private var donationPromptBinding: Binding<Bool> {

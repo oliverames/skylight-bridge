@@ -2,6 +2,8 @@
 
 Skylight Bridge moves the Apple Photos, Reminders, and Apple Notes items you select to your Skylight Calendar. It talks to Skylight's servers, to your private iCloud database for shared preferences and photo mappings, and to Sparkle's update feed on GitHub. The only other data that leaves your Mac is the crash and error reporting described below.
 
+If you sign in on Skylight's page, that page loads from Skylight inside the app. Your password and code go to Skylight, and the app saves only the session tokens in your Keychain. The page's cookies are discarded when it closes.
+
 ## Crash and error reports
 
 Release builds send crash reports and sync error codes to the developer through [Sentry](https://sentry.io), so crashes can be found and fixed. Reporting is on by default and you can turn it off at any time in **Sync > Privacy > Share crash reports** in the main window. Turning it off stops the reporting SDK at once. Builds made from source have reporting off unless the developer adds the Sentry key at build time.

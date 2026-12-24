@@ -60,6 +60,19 @@ actor SkylightOAuthAuthenticator: SkylightOAuthTokenProvider {
         ])
     }
 
+    nonisolated func makeWebSignIn() throws -> SkylightWebSignIn {
+        let pkce = try PKCEChallenge()
+        let state = try PKCEChallenge.randomValue()
+        guard let url = authorizationRequestURL(pkce: pkce, state: state) else {
+            throw SkylightOAuthError.missingAuthorizationCode
+        }
+        return SkylightWebSignIn(authorizeURL: url, state: state, pkce: pkce)
+    }
+
+    func completeWebSignIn(_ signIn: SkylightWebSignIn, code: String) async throws -> SkylightOAuthToken {
+        try await exchangeAuthorizationCode(code, pkce: signIn.pkce)
+    }
+
     func revoke(token: String) async throws {
         var request = browserRequest(url: revokeURL, method: "POST")
         request.httpBody = formData([
@@ -106,7 +119,15 @@ actor SkylightOAuthAuthenticator: SkylightOAuthTokenProvider {
         request.setValue("\(authSessionURL.scheme ?? "https")://\(authSessionURL.host ?? "")", forHTTPHeaderField: "Origin")
 
         let (data, response) = try await transport.data(for: request)
-        guard response.statusCode == 200 || response.statusCode == 302 else {
+        if Self.isVerificationChallenge(response: response, data: data) {
+            throw SkylightOAuthError.verificationRequired
+        }
+        // These do not say whether the password or something else was refused.
+        if [401, 403, 422].contains(response.statusCode) {
+            throw SkylightOAuthError.signInIncomplete
+        }
+        // After any other redirect, the authorize step shows whether the session is signed in.
+        guard response.statusCode == 200 || (300..<400).contains(response.statusCode) else {
             throw SkylightOAuthError.invalidFormResponse(
                 statusCode: response.statusCode,
                 body: String(data: data, encoding: .utf8) ?? ""
@@ -120,7 +141,7 @@ actor SkylightOAuthAuthenticator: SkylightOAuthTokenProvider {
         }
     }
 
-    private func fetchAuthorizationCode(pkce: PKCEChallenge) async throws -> String {
+    private nonisolated func authorizationRequestURL(pkce: PKCEChallenge, state: String? = nil) -> URL? {
         var components = URLComponents(url: authorizeURL, resolvingAgainstBaseURL: false)
         components?.queryItems = [
             URLQueryItem(name: "client_id", value: "skylight-mobile"),
@@ -134,11 +155,21 @@ actor SkylightOAuthAuthenticator: SkylightOAuthTokenProvider {
                 value: deviceFingerprint
             )
         ]
-        guard let url = components?.url else {
+        if let state {
+            components?.queryItems?.append(URLQueryItem(name: "state", value: state))
+        }
+        return components?.url
+    }
+
+    private func fetchAuthorizationCode(pkce: PKCEChallenge) async throws -> String {
+        guard let url = authorizationRequestURL(pkce: pkce) else {
             throw SkylightOAuthError.missingAuthorizationCode
         }
 
-        let (_, response) = try await transport.data(for: browserRequest(url: url, method: "GET"))
+        let (data, response) = try await transport.data(for: browserRequest(url: url, method: "GET"))
+        if Self.isVerificationChallenge(response: response, data: data) {
+            throw SkylightOAuthError.verificationRequired
+        }
         guard (300..<400).contains(response.statusCode) else {
             throw SkylightOAuthError.authorizationFailed(
                 statusCode: response.statusCode,
@@ -154,8 +185,9 @@ actor SkylightOAuthAuthenticator: SkylightOAuthTokenProvider {
         do {
             return try Self.validatedAuthorizationCode(from: location)
         } catch {
+            // The password form was accepted, but the session is still not signed in.
             if location.contains("/auth/session/new") {
-                throw SkylightOAuthError.loginRejected
+                throw SkylightOAuthError.signInIncomplete
             }
             throw SkylightOAuthError.authorizationFailed(
                 statusCode: response.statusCode,
@@ -164,7 +196,25 @@ actor SkylightOAuthAuthenticator: SkylightOAuthTokenProvider {
         }
     }
 
-    nonisolated static func validatedAuthorizationCode(from location: String) throws -> String {
+    /// Skylight's challenge page is not documented. This matches the names its app and help pages use
+    /// for the feature; anything else falls through to `signInIncomplete`.
+    nonisolated static func isVerificationChallenge(response: HTTPURLResponse, data: Data) -> Bool {
+        if let location = response.value(forHTTPHeaderField: "Location"),
+           let path = URLComponents(string: location)?.path.lowercased(),
+           path.range(
+               of: #"(^|[/_-])(mfa|otp|two[-_]?(step|factor)|verify|verification)([/_-]|$)"#,
+               options: .regularExpression
+           ) != nil {
+            return true
+        }
+        let body = String(data: data, encoding: .utf8)?.lowercased() ?? ""
+        return body.contains("one-time-code") || body.contains("verification code")
+    }
+
+    nonisolated static func validatedAuthorizationCode(
+        from location: String,
+        expectedState: String? = nil
+    ) throws -> String {
         guard let redirect = URL(string: location),
               redirect.scheme?.lowercased() == "https",
               redirect.host?.lowercased() == "ourskylight.com",
@@ -172,14 +222,19 @@ actor SkylightOAuthAuthenticator: SkylightOAuthTokenProvider {
               redirect.path == "/welcome",
               redirect.user == nil,
               redirect.password == nil,
-              let code = URLComponents(url: redirect, resolvingAgainstBaseURL: false)?
-                .queryItems?
-                .first(where: { $0.name == "code" })?
-                .value,
-              !code.isEmpty else {
+              let items = URLComponents(url: redirect, resolvingAgainstBaseURL: false)?.queryItems,
+              !items.contains(where: { $0.name == "error" }) else {
             throw SkylightOAuthError.missingAuthorizationCode
         }
-        return code
+        let codes = items.filter { $0.name == "code" }.compactMap(\.value)
+        guard codes.count == 1, !codes[0].isEmpty else {
+            throw SkylightOAuthError.missingAuthorizationCode
+        }
+        if let expectedState,
+           items.filter({ $0.name == "state" }).map(\.value) != [expectedState] {
+            throw SkylightOAuthError.missingAuthorizationCode
+        }
+        return codes[0]
     }
 
     private func exchangeAuthorizationCode(_ code: String, pkce: PKCEChallenge) async throws -> SkylightOAuthToken {
@@ -274,11 +329,16 @@ actor SkylightOAuthAuthenticator: SkylightOAuthTokenProvider {
     }
 }
 
-private struct PKCEChallenge {
+struct PKCEChallenge: Sendable {
     let verifier: String
     let challenge: String
 
     init() throws {
+        verifier = try Self.randomValue()
+        challenge = Self.base64URLEncoded(Data(SHA256.hash(data: Data(verifier.utf8))))
+    }
+
+    static func randomValue() throws -> String {
         var bytes = Data(count: 32)
         let status = bytes.withUnsafeMutableBytes { buffer in
             SecRandomCopyBytes(kSecRandomDefault, buffer.count, buffer.baseAddress!)
@@ -286,8 +346,7 @@ private struct PKCEChallenge {
         guard status == errSecSuccess else {
             throw SkylightOAuthError.pkceGenerationFailed(status)
         }
-        verifier = Self.base64URLEncoded(bytes)
-        challenge = Self.base64URLEncoded(Data(SHA256.hash(data: Data(verifier.utf8))))
+        return base64URLEncoded(bytes)
     }
 
     private static func base64URLEncoded(_ data: Data) -> String {

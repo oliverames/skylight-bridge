@@ -11,9 +11,16 @@ struct SkylightAccountConnection: Sendable {
 protocol SkylightSessionManaging: Sendable {
     func storedEmail() async throws -> String?
     func signOut() async throws
-    func saveCredentials(email: String, password: String) async throws
     func connect(
-        configuration: SkylightAccountConfiguration
+        configuration: SkylightAccountConfiguration,
+        email: String,
+        password: String
+    ) async throws -> SkylightAccountConnection
+    func beginWebSignIn() async throws -> SkylightWebSignIn
+    func connect(
+        configuration: SkylightAccountConfiguration,
+        webSignIn: SkylightWebSignIn,
+        code: String
     ) async throws -> SkylightAccountConnection
     func client(
         configuration: SkylightAccountConfiguration,
@@ -35,6 +42,8 @@ enum SkylightSessionManagerError: Error, LocalizedError, Sendable {
     case invalidBaseURL(String)
     case noFrames
     case frameUnavailable
+    case signInRequired
+    case webSignInNeeded
 
     var errorDescription: String? {
         switch self {
@@ -48,6 +57,10 @@ enum SkylightSessionManagerError: Error, LocalizedError, Sendable {
             "The Skylight account does not contain a frame."
         case .frameUnavailable:
             "The selected Skylight frame is not available for this account. Choose a frame again."
+        case .signInRequired:
+            "Your Skylight session has ended. Open Account and sign in again."
+        case .webSignInNeeded:
+            "Skylight needs you to sign in. Open Account and choose Sign In on Skylight’s Page."
         }
     }
 }
@@ -59,12 +72,19 @@ actor SkylightSessionManager {
         static let accessToken = "oauth-access-token"
         static let refreshToken = "oauth-refresh-token"
         static let deviceFingerprint = "oauth-device-fingerprint"
+        // Set when Skylight needs a person to sign in, so background sync stops sending the saved password.
+        static let signInRequired = "sign-in-required"
     }
 
     private let credentials: any CredentialStoring
+    private let transport: (any SkylightTransport)?
 
-    init(credentials: any CredentialStoring = KeychainCredentialStore()) {
+    init(
+        credentials: any CredentialStoring = KeychainCredentialStore(),
+        transport: (any SkylightTransport)? = nil
+    ) {
         self.credentials = credentials
+        self.transport = transport
     }
 
     func storedEmail() async throws -> String? {
@@ -74,7 +94,7 @@ actor SkylightSessionManager {
     func signOut() async throws {
         if let fingerprint = try? await credentials.string(for: Key.deviceFingerprint),
            !fingerprint.isEmpty {
-            let authenticator = SkylightOAuthAuthenticator(deviceFingerprint: fingerprint)
+            let authenticator = SkylightOAuthAuthenticator(deviceFingerprint: fingerprint, transport: transport)
             let refreshToken = try? await credentials.string(for: Key.refreshToken)
             if let refreshToken, !refreshToken.isEmpty {
                 try? await authenticator.revoke(token: refreshToken)
@@ -85,7 +105,7 @@ actor SkylightSessionManager {
             }
         }
         var firstError: (any Error)?
-        for key in [Key.email, Key.password, Key.accessToken, Key.refreshToken] {
+        for key in [Key.email, Key.password, Key.accessToken, Key.refreshToken, Key.signInRequired] {
             do {
                 try await credentials.delete(for: key)
             } catch {
@@ -97,27 +117,38 @@ actor SkylightSessionManager {
         }
     }
 
-    func saveCredentials(email: String, password: String) async throws {
-        let storedEmail = try await credentials.string(for: Key.email)
-        if Self.shouldInvalidateTokens(storedEmail: storedEmail, replacementEmail: email) {
-            try await credentials.delete(for: Key.accessToken)
-            try await credentials.delete(for: Key.refreshToken)
+    func connect(
+        configuration: SkylightAccountConfiguration,
+        email: String,
+        password: String
+    ) async throws -> SkylightAccountConnection {
+        let authenticator = try await makeAuthenticator()
+        let token: SkylightOAuthToken
+        do {
+            token = try await authenticator.login(email: email, password: password)
+        } catch {
+            // A failed attempt must not replace a session that may still work.
+            if try await credentials.string(for: Key.refreshToken) == nil {
+                try await credentials.save(email, for: Key.email)
+                try await credentials.save(password, for: Key.password)
+                if Self.needsUserSignIn(error) {
+                    try await credentials.save("1", for: Key.signInRequired)
+                } else {
+                    try await credentials.delete(for: Key.signInRequired)
+                }
+            }
+            throw error
+        }
+        // These may belong to another account.
+        for key in [Key.accessToken, Key.refreshToken, Key.signInRequired] {
+            try await credentials.delete(for: key)
         }
         try await credentials.save(email, for: Key.email)
         try await credentials.save(password, for: Key.password)
+        return try await openConnection(configuration: configuration, token: token, authenticator: authenticator)
     }
 
-    nonisolated static func shouldInvalidateTokens(
-        storedEmail: String?,
-        replacementEmail: String
-    ) -> Bool {
-        guard let storedEmail else { return false }
-        let normalizedStored = storedEmail.trimmed.lowercased()
-        let normalizedReplacement = replacementEmail.trimmed.lowercased()
-        return normalizedStored != normalizedReplacement
-    }
-
-    func connect(configuration: SkylightAccountConfiguration) async throws -> SkylightAccountConnection {
+    private func connect(configuration: SkylightAccountConfiguration) async throws -> SkylightAccountConnection {
         guard let email = try await credentials.string(for: Key.email),
               let password = try await credentials.string(for: Key.password),
               !email.trimmed.isEmpty,
@@ -125,9 +156,43 @@ actor SkylightSessionManager {
             throw SkylightSessionManagerError.missingCredentials
         }
 
-        let fingerprint = try await deviceFingerprint()
-        let authenticator = SkylightOAuthAuthenticator(deviceFingerprint: fingerprint)
-        let token = try await authenticator.login(email: email, password: password)
+        let authenticator = try await makeAuthenticator()
+        let token: SkylightOAuthToken
+        do {
+            token = try await authenticator.login(email: email, password: password)
+        } catch {
+            if Self.needsUserSignIn(error) {
+                try? await credentials.save("1", for: Key.signInRequired)
+            }
+            throw error
+        }
+        try await credentials.delete(for: Key.signInRequired)
+        return try await openConnection(configuration: configuration, token: token, authenticator: authenticator)
+    }
+
+    func beginWebSignIn() async throws -> SkylightWebSignIn {
+        try await makeAuthenticator().makeWebSignIn()
+    }
+
+    func connect(
+        configuration: SkylightAccountConfiguration,
+        webSignIn: SkylightWebSignIn,
+        code: String
+    ) async throws -> SkylightAccountConnection {
+        let authenticator = try await makeAuthenticator()
+        let token = try await authenticator.completeWebSignIn(webSignIn, code: code)
+        // The page may have signed in to a different account, so nothing from the old one stays.
+        for key in [Key.password, Key.email, Key.accessToken, Key.refreshToken, Key.signInRequired] {
+            try await credentials.delete(for: key)
+        }
+        return try await openConnection(configuration: configuration, token: token, authenticator: authenticator)
+    }
+
+    private func openConnection(
+        configuration: SkylightAccountConfiguration,
+        token: SkylightOAuthToken,
+        authenticator: SkylightOAuthAuthenticator
+    ) async throws -> SkylightAccountConnection {
         try await persist(token)
 
         let client = try makeClient(
@@ -160,12 +225,13 @@ actor SkylightSessionManager {
         configuration: SkylightAccountConfiguration,
         validateFrame: Bool = true
     ) async throws -> SkylightAPIClient {
+        var hadSession = false
         if let accessToken = try await credentials.string(for: Key.accessToken),
            let refreshToken = try await credentials.string(for: Key.refreshToken),
            !accessToken.isEmpty,
            !refreshToken.isEmpty {
-            let fingerprint = try await deviceFingerprint()
-            let authenticator = SkylightOAuthAuthenticator(deviceFingerprint: fingerprint)
+            hadSession = true
+            let authenticator = try await makeAuthenticator()
             let candidate = try makeClient(
                 configuration: configuration,
                 token: SkylightOAuthToken(
@@ -186,6 +252,14 @@ actor SkylightSessionManager {
                 guard Self.isAuthenticationFailure(error) else { throw error }
             }
         }
+        let signInRequired = try await credentials.string(for: Key.signInRequired) != nil
+        let password = try await credentials.string(for: Key.password) ?? ""
+        if signInRequired {
+            throw SkylightSessionManagerError.webSignInNeeded
+        }
+        if hadSession, password.isEmpty {
+            throw SkylightSessionManagerError.signInRequired
+        }
         let connection = try await connect(configuration: configuration)
         if validateFrame {
             try Self.validateConfiguredFrame(configuration.frameID, in: connection.frames)
@@ -201,6 +275,7 @@ actor SkylightSessionManager {
         let baseURL = try Self.validatedBaseURL(configuration.baseURL)
 
         let authenticatedTransport = SkylightAuthenticatedTransport(
+            base: transport ?? SkylightURLSessionTransport(),
             accessToken: token.accessToken,
             refreshToken: token.refreshToken,
             tokenProvider: authenticator,
@@ -233,6 +308,13 @@ actor SkylightSessionManager {
             throw SkylightSessionManagerError.invalidBaseURL(value)
         }
         return url
+    }
+
+    nonisolated static func needsUserSignIn(_ error: any Error) -> Bool {
+        switch error as? SkylightSessionManagerError {
+        case .signInRequired, .webSignInNeeded: true
+        default: (error as? SkylightOAuthError)?.needsUserSignIn ?? false
+        }
     }
 
     nonisolated static func isAuthenticationFailure(_ error: any Error) -> Bool {
@@ -268,6 +350,10 @@ actor SkylightSessionManager {
         // Refresh token first.
         try await credentials.save(token.refreshToken, for: Key.refreshToken)
         try await credentials.save(token.accessToken, for: Key.accessToken)
+    }
+
+    private func makeAuthenticator() async throws -> SkylightOAuthAuthenticator {
+        SkylightOAuthAuthenticator(deviceFingerprint: try await deviceFingerprint(), transport: transport)
     }
 
     private func deviceFingerprint() async throws -> String {

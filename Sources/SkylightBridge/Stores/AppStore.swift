@@ -208,6 +208,7 @@ final class AppStore {
     var notesAccessDenied = false
     var isConnecting = false
     var connectionError: String?
+    private(set) var webSignIn: SkylightWebSignIn?
     var isRefreshingSources = false
     var isSyncing = false
     var isSettingUpChoreLists = false
@@ -918,11 +919,59 @@ final class AppStore {
         connectionError = nil
         defer { isConnecting = false }
 
+        await openAccountConnection {
+            UserDefaults.standard.set(false, forKey: SupportDefaultsKey.isSkylightSignedOut)
+            return try await sessionManager.connect(
+                configuration: configuration.account,
+                email: email,
+                password: password
+            )
+        }
+    }
+
+    func beginWebSignIn() async {
+        guard configurationLoadError == nil else { return }
+        guard !isConnecting, !isSyncing else { return }
+        // Stays set until the page closes, so no background sign-in replaces the code Skylight emailed.
+        isConnecting = true
+        connectionError = nil
+        do {
+            webSignIn = try await sessionManager.beginWebSignIn()
+        } catch {
+            isConnecting = false
+            connectionError = error.localizedDescription
+            recordSourceError(error, area: .account)
+        }
+    }
+
+    func cancelWebSignIn(_ signIn: SkylightWebSignIn) {
+        guard webSignIn?.id == signIn.id else { return }
+        webSignIn = nil
+        isConnecting = false
+    }
+
+    func finishWebSignIn(_ result: Result<String, SkylightOAuthError>) async {
+        guard let webSignIn else { return }
+        self.webSignIn = nil
+        defer { isConnecting = false }
+
+        await openAccountConnection {
+            let code = try result.get()
+            UserDefaults.standard.set(false, forKey: SupportDefaultsKey.isSkylightSignedOut)
+            return try await sessionManager.connect(
+                configuration: configuration.account,
+                webSignIn: webSignIn,
+                code: code
+            )
+        }
+    }
+
+    private func openAccountConnection(
+        _ connect: () async throws -> SkylightAccountConnection
+    ) async {
         do {
             let previousFrameID = configuration.account.frameID
-            try await sessionManager.saveCredentials(email: email, password: password)
-            UserDefaults.standard.set(false, forKey: SupportDefaultsKey.isSkylightSignedOut)
-            let connection = try await sessionManager.connect(configuration: configuration.account)
+            let connection = try await connect()
             skylightFrames = connection.frames
             prepareForFrameChange(
                 from: configuration.account.frameID,
@@ -1075,10 +1124,24 @@ final class AppStore {
             CrashReporting.breadcrumbLimited(.account, "Account restore finished", key: "account-restore-finished", every: 3_600)
         } catch SkylightSessionManagerError.missingCredentials {
             CrashReporting.breadcrumbLimited(.account, "Account restore skipped: missing credentials", key: "account-restore-skipped-missing-credentials", every: 3_600)
+        } catch let error where SkylightSessionManager.needsUserSignIn(error) {
+            CrashReporting.breadcrumbLimited(.account, "Account restore skipped: sign-in required", key: "account-restore-skipped-sign-in-required", every: 3_600)
+            requireSignIn(error)
         } catch {
             CrashReporting.breadcrumbLimited(.account, "Account restore failed", key: "account-restore-failed", every: 3_600)
             CrashReporting.report(.account, "Account restore failed", error: error)
             recordSourceError(error, area: .account)
+        }
+    }
+
+    private func requireSignIn(_ error: any Error) {
+        let message = error.localizedDescription
+        let isNew = connectionError != message
+        skylightFrames = []
+        connectionError = message
+        statusMessage = message
+        if isNew {
+            appendActivity(.init(level: .error, area: .account, message: message))
         }
     }
 
@@ -1315,6 +1378,10 @@ final class AppStore {
                 message: statusMessage,
                 isDryRun: summary.dryRun
             ))
+        } catch let error where SkylightSessionManager.needsUserSignIn(error) {
+            CrashReporting.breadcrumbLimited(.sync, "Sync skipped: sign-in required", key: "sync-skipped-sign-in-required", every: 3_600)
+            lastSyncFailed = true
+            requireSignIn(error)
         } catch let error as DecodingError {
             lastSyncFailed = true
             let syncFailureMessage: StaticString = syncFailurePhase == .beforeApply

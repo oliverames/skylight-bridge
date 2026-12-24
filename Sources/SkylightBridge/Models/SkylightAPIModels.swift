@@ -92,6 +92,22 @@ enum SkylightOAuthError: Error, Equatable, Sendable {
     case authorizationFailed(statusCode: Int, reason: AuthorizationFailureReason)
     case invalidFormResponse(statusCode: Int, body: String)
     case pkceGenerationFailed(OSStatus)
+    case verificationRequired
+    case signInIncomplete
+    case webSignInFailed
+
+    /// Repeating the saved password cannot fix these, and each try may email another code.
+    var needsUserSignIn: Bool {
+        switch self {
+        case .loginRejected, .verificationRequired, .signInIncomplete:
+            true
+        case let .authorizationFailed(statusCode, _):
+            // Sign-in answered with a page this app does not know, which may be a code request.
+            (200..<400).contains(statusCode) || statusCode == 401 || statusCode == 403
+        default:
+            false
+        }
+    }
 
     enum AuthorizationFailureReason: String, Sendable {
         case expectedRedirect = "expected a redirect"
@@ -187,15 +203,21 @@ extension SkylightOAuthError: LocalizedError {
         case .missingCSRFToken:
             "Could not start the Skylight sign-in session."
         case .loginRejected:
-            "Skylight rejected the email or password."
+            "Skylight did not accept this email and password. If they work on Skylight’s website, choose Sign In on Skylight’s Page."
         case .missingAuthorizationCode:
             "Skylight sign-in did not return an authorization code."
         case let .authorizationFailed(statusCode, reason):
-            "Skylight sign-in did not return an authorization code (HTTP \(statusCode), \(reason.rawValue))."
+            "Skylight sign-in did not return an authorization code (HTTP \(statusCode), \(reason.rawValue)). Try Sign In on Skylight’s Page."
         case let .invalidFormResponse(statusCode, _):
             "Skylight sign-in returned HTTP \(statusCode)."
         case let .pkceGenerationFailed(status):
             "Could not generate the secure values Skylight sign-in requires (status \(status))."
+        case .verificationRequired:
+            "Skylight wants a verification code for this account. Choose Sign In on Skylight’s Page and enter the code Skylight emails you."
+        case .signInIncomplete:
+            "Skylight did not finish the sign-in and did not say why. The password may be wrong, or the account may use two-step verification. Choose Sign In on Skylight’s Page to continue."
+        case .webSignInFailed:
+            "Skylight’s page did not complete the sign-in. Try again."
         }
     }
 }

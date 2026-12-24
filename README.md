@@ -60,7 +60,7 @@ The source version is 1.7.3. Its OAuth implementation uses Proof Key for Code Ex
 
 ## First sync
 
-1. Open **Account** and sign in to your Skylight account. The app finds available frames and devices.
+1. Open **Account** and sign in to your Skylight account. If it uses two-step verification, choose **Sign In on Skylight's Page**, available in versions after 1.7.3. The app finds available frames and devices.
 2. Add and enable the source you want in Photos, Reminders, Chores, or Recipes. Grant only the Apple permissions that source needs.
 3. Select **Sync Now**, then use **Activity** to review the result. The overview always shows which sources are ready to sync.
 
@@ -106,7 +106,7 @@ Recurring chores remain recurring in Reminders. Completing or reopening a chore 
 | Photos privacy | Exports use the current edited appearance, preserve aspect ratio, convert to sRGB JPEG, and remove GPS and XMP metadata by default. |
 | Notes safety | Apple Notes change only when you explicitly enable two-way recipe sync. Notes with attachments are never rewritten. |
 | Selected-photo names | On supported Macs, Apple Intelligence generates a name only after you have finished selecting the photo. The name stays with the local mapping, becomes the caption of its bridge-linked Skylight copy, and is never written to Apple Photos. |
-| Credentials | Skylight credentials and OAuth tokens stay in the macOS Keychain, not in configuration files or logs. |
+| Credentials | Skylight credentials and OAuth tokens stay in the macOS Keychain, not in configuration files or logs. Signing in on Skylight's page saves only the tokens. |
 | Crash reports | Release builds send crash reports and sync error codes to the developer through Sentry, without account, household, list, note, photo, or file names. Turn it off in Sync > Privacy. See [PRIVACY.md](PRIVACY.md). |
 | iCloud | The private CloudKit database stores shared preferences and individual-photo mapping metadata. It never stores Skylight credentials or Apple Notes content. If iCloud sharing cannot save because its production schema needs deployment, the app keeps the local change and records a clear retry message in Activity. |
 
@@ -149,6 +149,10 @@ Skylight Bridge is free. Skylight's own subscription requirements still apply to
 | Apple Notes recipes in Skylight Recipe Box | Calendar Plus is required for meal planning with recipes. |
 
 These requirements come from Skylight's [subscription guide](https://skylight.zendesk.com/hc/en-us/articles/36009559376795-Does-Skylight-Calendar-require-a-subscription) and [Calendar Plus description](https://skylight.zendesk.com/hc/en-us/articles/32171114576283-What-is-Calendar-Plus). The bridge does not unlock paid Skylight features. Private API access on an account without Plus has not been verified, so the table describes Skylight's feature requirements rather than a guarantee of every bridge operation on that account.
+
+### Does it work with Skylight's two-step verification?
+
+Version 1.7.3 does not. Later versions can open Skylight's own sign-in page, where you enter your password and the code Skylight emails you. If that session ends, the app asks you to sign in there again. It can't renew the session with a saved password, because Skylight wants a new code each time.
 
 ### Does Skylight Bridge copy my entire photo library or every Reminders list?
 

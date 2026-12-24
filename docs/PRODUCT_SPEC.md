@@ -161,8 +161,8 @@ The private iCloud CloudKit database stores only the cross-client preferences an
 
 Keychain stores:
 
-- Skylight email
-- Skylight password, only when required for reauthentication
+- Skylight email and password, only for accounts that sign in with them in the app
+- a marker that Skylight needs a person to sign in, which stops background sync from resending the password
 - OAuth access token
 - rotating OAuth refresh token
 - stable device fingerprint
