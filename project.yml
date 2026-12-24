@@ -55,6 +55,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.oliverames.SkylightBridgeTests
         PRODUCT_MODULE_NAME: SkylightBridge
+        # The app target already publishes a module with this name, and two in one place fail the build.
+        SWIFT_INSTALL_MODULE: NO
         GENERATE_INFOPLIST_FILE: YES
 
 schemes:

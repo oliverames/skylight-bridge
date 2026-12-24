@@ -855,6 +855,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.oliverames.SkylightBridgeTests;
 				PRODUCT_MODULE_NAME = SkylightBridge;
 				SDKROOT = macosx;
+				SWIFT_INSTALL_MODULE = NO;
 			};
 			name = Release;
 		};
@@ -1010,6 +1011,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.oliverames.SkylightBridgeTests;
 				PRODUCT_MODULE_NAME = SkylightBridge;
 				SDKROOT = macosx;
+				SWIFT_INSTALL_MODULE = NO;
 			};
 			name = Debug;
 		};
