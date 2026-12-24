@@ -11,9 +11,10 @@ struct SkylightAccountConnection: Sendable {
 protocol SkylightSessionManaging: Sendable {
     func storedEmail() async throws -> String?
     func signOut() async throws
-    func saveCredentials(email: String, password: String) async throws
     func connect(
-        configuration: SkylightAccountConfiguration
+        configuration: SkylightAccountConfiguration,
+        email: String,
+        password: String
     ) async throws -> SkylightAccountConnection
     func beginWebSignIn() async throws -> SkylightWebSignIn
     func connect(
@@ -42,6 +43,7 @@ enum SkylightSessionManagerError: Error, LocalizedError, Sendable {
     case noFrames
     case frameUnavailable
     case signInRequired
+    case webSignInNeeded
 
     var errorDescription: String? {
         switch self {
@@ -57,6 +59,8 @@ enum SkylightSessionManagerError: Error, LocalizedError, Sendable {
             "The selected Skylight frame is not available for this account. Choose a frame again."
         case .signInRequired:
             "Your Skylight session has ended. Open Account and sign in again."
+        case .webSignInNeeded:
+            "Skylight needs you to sign in. Open Account and choose Sign In on Skylight’s Page."
         }
     }
 }
@@ -113,7 +117,16 @@ actor SkylightSessionManager {
         }
     }
 
-    func saveCredentials(email: String, password: String) async throws {
+    func connect(
+        configuration: SkylightAccountConfiguration,
+        email: String,
+        password: String
+    ) async throws -> SkylightAccountConnection {
+        try await saveCredentials(email: email, password: password)
+        return try await connect(configuration: configuration)
+    }
+
+    private func saveCredentials(email: String, password: String) async throws {
         let storedEmail = try await credentials.string(for: Key.email)
         if Self.shouldInvalidateTokens(storedEmail: storedEmail, replacementEmail: email) {
             try await credentials.delete(for: Key.accessToken)
@@ -135,7 +148,7 @@ actor SkylightSessionManager {
         return normalizedStored != normalizedReplacement
     }
 
-    func connect(configuration: SkylightAccountConfiguration) async throws -> SkylightAccountConnection {
+    private func connect(configuration: SkylightAccountConfiguration) async throws -> SkylightAccountConnection {
         guard let email = try await credentials.string(for: Key.email),
               let password = try await credentials.string(for: Key.password),
               !email.trimmed.isEmpty,

@@ -920,9 +920,12 @@ final class AppStore {
         defer { isConnecting = false }
 
         await openAccountConnection {
-            try await sessionManager.saveCredentials(email: email, password: password)
             UserDefaults.standard.set(false, forKey: SupportDefaultsKey.isSkylightSignedOut)
-            return try await sessionManager.connect(configuration: configuration.account)
+            return try await sessionManager.connect(
+                configuration: configuration.account,
+                email: email,
+                password: password
+            )
         }
     }
 

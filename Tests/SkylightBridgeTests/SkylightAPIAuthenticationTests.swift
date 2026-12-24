@@ -25,6 +25,7 @@ struct SkylightAPIAuthenticationTests {
             default: .expectedRedirect
             }
             #expect(error == .authorizationFailed(statusCode: statusCode, reason: reason))
+            #expect(error.needsUserSignIn == (statusCode != 503))
             #expect(error.localizedDescription.contains("HTTP \(statusCode)"))
             #expect(error.localizedDescription.contains(reason.rawValue))
             #expect(!error.localizedDescription.contains("private-"))
@@ -79,6 +80,38 @@ struct SkylightAPIAuthenticationTests {
         await #expect(throws: SkylightOAuthError.signInIncomplete) {
             _ = try await unfinished.login(email: "person@example.com", password: "password")
         }
+    }
+
+    @Test("An unrecognized answer to the password points to Skylight's page", arguments: [
+        SkylightStubResponse(statusCode: 303, headers: ["Location": "https://app.ourskylight.com/auth/challenge"]),
+        SkylightStubResponse(statusCode: 403)
+    ])
+    private func reportsUnrecognizedAnswerAsUnfinished(answer: SkylightStubResponse) async throws {
+        let authenticator = SkylightOAuthAuthenticator(
+            deviceFingerprint: "device",
+            transport: SkylightSequenceTransport(responses: [
+                .init(statusCode: 200, body: #"<input name="authenticity_token" value="csrf">"#),
+                answer,
+                .init(statusCode: 302, headers: ["Location": "https://app.ourskylight.com/auth/session/new"])
+            ])
+        )
+        await #expect(throws: SkylightOAuthError.signInIncomplete) {
+            _ = try await authenticator.login(email: "person@example.com", password: "password")
+        }
+    }
+
+    @Test("A busy or failing server does not count as needing a person to sign in", arguments: [429, 503])
+    func keepsServerFailuresTransient(statusCode: Int) async throws {
+        let authenticator = SkylightOAuthAuthenticator(
+            deviceFingerprint: "device",
+            transport: SkylightSequenceTransport(responses: [
+                .init(statusCode: 200, body: #"<input name="authenticity_token" value="csrf">"#),
+                .init(statusCode: statusCode)
+            ])
+        )
+        await #expect {
+            _ = try await authenticator.login(email: "person@example.com", password: "password")
+        } throws: { !SkylightSessionManager.needsUserSignIn($0) }
     }
 
     @Test("Runtime API base URL is restricted to the canonical HTTPS host")

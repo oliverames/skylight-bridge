@@ -895,7 +895,7 @@ struct SyncStateIdentityTests {
         await store.refreshSkylightDestinations()
         await store.selectFrame("frame-2", replacing: "frame-1")
         await store.removePhotoMapping(mapping)
-        #expect(await sessions.savedCredentialCount == 0)
+        #expect(await sessions.connectAttempts == 0)
         #expect(await sessions.clientAttempts == 0)
         #expect(store.configuration.account.frameID == "frame-1")
         #expect(store.configuration.photoMappings.map(\.id) == [mapping.id])
@@ -1309,7 +1309,7 @@ struct SyncStateIdentityTests {
 
         await store.saveAccountCredentials(email: "person@example.com", password: "secret")
 
-        #expect(await sessions.savedCredentialCount == 0)
+        #expect(await sessions.connectAttempts == 0)
         #expect(!store.isConnecting)
     }
 
@@ -1649,14 +1649,13 @@ private actor EndedSessionManager: SkylightSessionManaging {
 
     func storedEmail() async throws -> String? { nil }
     func signOut() async throws {}
-    func saveCredentials(email: String, password: String) async throws {}
 
     func beginWebSignIn() async throws -> SkylightWebSignIn {
         try SkylightOAuthAuthenticator(deviceFingerprint: "device").makeWebSignIn()
     }
 
     func connect(
-        configuration: SkylightAccountConfiguration
+        configuration: SkylightAccountConfiguration, email: String, password: String
     ) async throws -> SkylightAccountConnection {
         throw AppSessionTestError.offline
     }
@@ -1679,10 +1678,9 @@ private actor StaticClientSessionManager: SkylightSessionManaging {
 
     func storedEmail() async throws -> String? { "person@example.com" }
     func signOut() async throws {}
-    func saveCredentials(email: String, password: String) async throws {}
 
     func connect(
-        configuration: SkylightAccountConfiguration
+        configuration: SkylightAccountConfiguration, email: String, password: String
     ) async throws -> SkylightAccountConnection {
         throw AppSessionTestError.offline
     }
@@ -1698,10 +1696,9 @@ private actor StaticClientSessionManager: SkylightSessionManaging {
 private actor ReplacementFrameSessionManager: SkylightSessionManaging {
     func storedEmail() async throws -> String? { "person@example.com" }
     func signOut() async throws {}
-    func saveCredentials(email: String, password: String) async throws {}
 
     func connect(
-        configuration: SkylightAccountConfiguration
+        configuration: SkylightAccountConfiguration, email: String, password: String
     ) async throws -> SkylightAccountConnection {
         let frame = SkylightResource(
             id: "frame-2",
@@ -1836,16 +1833,12 @@ private final class ChoreSetupRemindersStore: AppRemindersStoring {
 private actor FailingAppSessionManager: SkylightSessionManaging {
     private(set) var connectAttempts = 0
     private(set) var clientAttempts = 0
-    private(set) var savedCredentialCount = 0
 
     func storedEmail() async throws -> String? { "person@example.com" }
     func signOut() async throws {}
-    func saveCredentials(email: String, password: String) async throws {
-        savedCredentialCount += 1
-    }
 
     func connect(
-        configuration: SkylightAccountConfiguration
+        configuration: SkylightAccountConfiguration, email: String, password: String
     ) async throws -> SkylightAccountConnection {
         connectAttempts += 1
         throw AppSessionTestError.offline
@@ -1863,7 +1856,7 @@ private actor FailingAppSessionManager: SkylightSessionManaging {
 private actor SuspendingSignOutSessionManager: SkylightSessionManaging {
     private var signOutContinuation: CheckedContinuation<Void, Never>?
     private(set) var signOutStarted = false
-    private(set) var savedCredentialCount = 0
+    private(set) var connectAttempts = 0
     private(set) var clientAttempts = 0
 
     func storedEmail() async throws -> String? { "person@example.com" }
@@ -1886,13 +1879,10 @@ private actor SuspendingSignOutSessionManager: SkylightSessionManaging {
         signOutContinuation = nil
     }
 
-    func saveCredentials(email: String, password: String) async throws {
-        savedCredentialCount += 1
-    }
-
     func connect(
-        configuration: SkylightAccountConfiguration
+        configuration: SkylightAccountConfiguration, email: String, password: String
     ) async throws -> SkylightAccountConnection {
+        connectAttempts += 1
         throw AppSessionTestError.offline
     }
 
@@ -1916,10 +1906,8 @@ private actor SuspendingClientSessionManager: SkylightSessionManaging {
         signOutAttempts += 1
     }
 
-    func saveCredentials(email: String, password: String) async throws {}
-
     func connect(
-        configuration: SkylightAccountConfiguration
+        configuration: SkylightAccountConfiguration, email: String, password: String
     ) async throws -> SkylightAccountConnection {
         throw AppSessionTestError.offline
     }

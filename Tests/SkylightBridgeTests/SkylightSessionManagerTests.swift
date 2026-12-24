@@ -150,21 +150,76 @@ struct SkylightSessionManagerTests {
 
         // A person entering the password again is a fresh attempt.
         await transport.setSessionLocation("https://app.ourskylight.com/home")
-        try await manager.saveCredentials(email: "person@example.com", password: "secret")
+        _ = try await manager.connect(
+            configuration: SkylightAccountConfiguration(), email: "person@example.com", password: "secret"
+        )
         _ = try await manager.client(configuration: SkylightAccountConfiguration())
         #expect(await transport.count(of: "/auth/session") == 2)
     }
 
-    @Test("Entering a password after a web sign-in drops the web session's tokens")
-    func passwordAfterWebSignInClearsTokens() async throws {
+    @Test("A password attempt replaces a web session only after it succeeds")
+    func failedPasswordKeepsWebSession() async throws {
         let store = CredentialStoreStub()
-        await store.seed(email: "", password: "", accessToken: "web-access", refreshToken: "web-refresh")
-        let manager = SkylightSessionManager(credentials: store, transport: SkylightRouteTransport())
+        await store.seed(email: "", password: "", accessToken: "new-access", refreshToken: "web-refresh")
+        let transport = SkylightRouteTransport()
+        await transport.setSessionLocation("https://app.ourskylight.com/auth/mfa/new")
+        let manager = SkylightSessionManager(credentials: store, transport: transport)
 
-        try await manager.saveCredentials(email: "other@example.com", password: "secret")
+        await #expect(throws: SkylightOAuthError.verificationRequired) {
+            _ = try await manager.connect(
+                configuration: SkylightAccountConfiguration(), email: "other@example.com", password: "secret"
+            )
+        }
+        #expect(await store.state["email"] == nil)
+        #expect(await store.state["password"] == nil)
+        #expect(await store.state["oauth-refresh-token"] == "web-refresh")
+        await #expect(throws: Never.self) {
+            _ = try await manager.client(configuration: SkylightAccountConfiguration())
+        }
 
-        #expect(await store.state["oauth-access-token"] == nil)
-        #expect(await store.state["oauth-refresh-token"] == nil)
+        await transport.setSessionLocation("https://app.ourskylight.com/home")
+        _ = try await manager.connect(
+            configuration: SkylightAccountConfiguration(), email: "other@example.com", password: "secret"
+        )
+        #expect(await store.state["email"] == "other@example.com")
+        #expect(await store.state["oauth-refresh-token"] == "new-refresh")
+    }
+
+    @Test("After a first sign-in hits a challenge, later syncs point to Skylight's page")
+    func challengeOnFirstSignInPointsToWebPage() async throws {
+        let transport = SkylightRouteTransport()
+        await transport.setSessionLocation("https://app.ourskylight.com/auth/mfa/new")
+        let manager = SkylightSessionManager(credentials: CredentialStoreStub(), transport: transport)
+        await #expect(throws: SkylightOAuthError.verificationRequired) {
+            _ = try await manager.connect(
+                configuration: SkylightAccountConfiguration(), email: "person@example.com", password: "secret"
+            )
+        }
+
+        await #expect {
+            _ = try await manager.client(configuration: SkylightAccountConfiguration())
+        } throws: { error in
+            guard case .webSignInNeeded = error as? SkylightSessionManagerError else { return false }
+            return SkylightSessionManager.needsUserSignIn(error)
+        }
+        #expect(await transport.count(of: "/auth/session") == 1)
+    }
+
+    @Test("A first sign-in interrupted by the network is retried with the saved password")
+    func interruptedFirstSignInIsRetried() async throws {
+        let store = CredentialStoreStub()
+        let transport = SkylightRouteTransport()
+        await transport.setOffline(true)
+        let manager = SkylightSessionManager(credentials: store, transport: transport)
+        await #expect(throws: URLError.self) {
+            _ = try await manager.connect(
+                configuration: SkylightAccountConfiguration(), email: "person@example.com", password: "secret"
+            )
+        }
+
+        await transport.setOffline(false)
+        _ = try await manager.client(configuration: SkylightAccountConfiguration())
+        #expect(await store.state["oauth-refresh-token"] == "new-refresh")
     }
 }
 
