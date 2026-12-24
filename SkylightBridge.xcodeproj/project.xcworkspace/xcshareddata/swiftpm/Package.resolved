@@ -1,0 +1,33 @@
+{
+  "originHash" : "8142aef040a86e21f1fef2a78e5e5d756a52ad9536f4464d3e6b1c5eabe507dc",
+  "pins" : [
+    {
+      "identity" : "sentry-cocoa",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/getsentry/sentry-cocoa",
+      "state" : {
+        "revision" : "2f64c77f77514acd01780d1aac86ae75b7fccd04",
+        "version" : "9.31.0"
+      }
+    },
+    {
+      "identity" : "skylight-bridge-ios",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/oliverames/skylight-bridge-ios.git",
+      "state" : {
+        "revision" : "6dd072778953da649f68af59b836ed8cadb1e3c3",
+        "version" : "0.1.9"
+      }
+    },
+    {
+      "identity" : "sparkle",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/sparkle-project/Sparkle",
+      "state" : {
+        "revision" : "ac2def288cbff5cfc7df3ffef6abdf45b72bcb0a",
+        "version" : "2.9.6"
+      }
+    }
+  ],
+  "version" : 3
+}

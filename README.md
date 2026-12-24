@@ -185,6 +185,8 @@ The signing inputs below apply to the local build script:
 
 The package manifest requires Swift 6.2 or later and macOS 26. Building also requires access to the private `skylight-bridge-ios` package and credentials for a signed local app. Features compiled for newer operating systems require an SDK that provides those APIs.
 
+`SkylightBridge.xcodeproj` builds the same sources in Xcode, signed ad hoc and without the CloudKit entitlement. It is generated from `project.yml`: run `xcodegen generate` after adding or moving files or changing a dependency in `Package.swift`, and commit both. Releases are still built by the scripts from the package.
+
 ```bash
 git clone https://github.com/oliverames/skylight-bridge.git
 cd skylight-bridge

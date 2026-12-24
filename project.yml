@@ -1,0 +1,68 @@
+# Generates SkylightBridge.xcodeproj. Releases are still built from Package.swift by script/build_release.sh.
+name: SkylightBridge
+options:
+  minimumXcodeGenVersion: "2.42"
+  deploymentTarget:
+    macOS: "26.0"
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    # Ad hoc and without entitlements, like script/build_and_run.sh when no Developer ID is installed.
+    CODE_SIGN_IDENTITY: "-"
+    CODE_SIGN_STYLE: Manual
+
+packages:
+  SkylightBridgeShared:
+    url: https://github.com/oliverames/skylight-bridge-ios.git
+    from: 0.1.9
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    from: 2.9.4
+  Sentry:
+    url: https://github.com/getsentry/sentry-cocoa
+    exactVersion: 9.31.0
+
+targets:
+  SkylightBridge:
+    type: application
+    platform: macOS
+    sources:
+      - Sources/SkylightBridge
+      - path: Resources/AppIcon.icon
+        type: file
+        buildPhase: resources
+    dependencies: &dependencies
+      - package: SkylightBridgeShared
+        product: SkylightBridgeShared
+      - package: Sparkle
+      - package: Sentry
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.oliverames.SkylightBridge
+        INFOPLIST_FILE: Resources/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        LD_RUNPATH_SEARCH_PATHS: ["$(inherited)", "@executable_path/../Frameworks"]
+  # The tests compile the app's sources themselves. Hosting them in the app would launch it and start a real sync.
+  SkylightBridgeTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - Sources/SkylightBridge
+      - Tests/SkylightBridgeTests
+    dependencies: *dependencies
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.oliverames.SkylightBridgeTests
+        PRODUCT_MODULE_NAME: SkylightBridge
+        # The app target already publishes a module with this name, and two in one place fail the build.
+        SWIFT_INSTALL_MODULE: NO
+        GENERATE_INFOPLIST_FILE: YES
+
+schemes:
+  SkylightBridge:
+    build:
+      targets:
+        SkylightBridge: all
+    test:
+      targets: [SkylightBridgeTests]
