@@ -15,6 +15,12 @@ protocol SkylightSessionManaging: Sendable {
     func connect(
         configuration: SkylightAccountConfiguration
     ) async throws -> SkylightAccountConnection
+    func beginWebSignIn() async throws -> SkylightWebSignIn
+    func connect(
+        configuration: SkylightAccountConfiguration,
+        webSignIn: SkylightWebSignIn,
+        code: String
+    ) async throws -> SkylightAccountConnection
     func client(
         configuration: SkylightAccountConfiguration,
         validateFrame: Bool
@@ -35,6 +41,7 @@ enum SkylightSessionManagerError: Error, LocalizedError, Sendable {
     case invalidBaseURL(String)
     case noFrames
     case frameUnavailable
+    case signInRequired
 
     var errorDescription: String? {
         switch self {
@@ -48,6 +55,8 @@ enum SkylightSessionManagerError: Error, LocalizedError, Sendable {
             "The Skylight account does not contain a frame."
         case .frameUnavailable:
             "The selected Skylight frame is not available for this account. Choose a frame again."
+        case .signInRequired:
+            "Your Skylight session has ended. Open Account and sign in again."
         }
     }
 }
@@ -62,9 +71,14 @@ actor SkylightSessionManager {
     }
 
     private let credentials: any CredentialStoring
+    private let transport: (any SkylightTransport)?
 
-    init(credentials: any CredentialStoring = KeychainCredentialStore()) {
+    init(
+        credentials: any CredentialStoring = KeychainCredentialStore(),
+        transport: (any SkylightTransport)? = nil
+    ) {
         self.credentials = credentials
+        self.transport = transport
     }
 
     func storedEmail() async throws -> String? {
@@ -74,7 +88,7 @@ actor SkylightSessionManager {
     func signOut() async throws {
         if let fingerprint = try? await credentials.string(for: Key.deviceFingerprint),
            !fingerprint.isEmpty {
-            let authenticator = SkylightOAuthAuthenticator(deviceFingerprint: fingerprint)
+            let authenticator = SkylightOAuthAuthenticator(deviceFingerprint: fingerprint, transport: transport)
             let refreshToken = try? await credentials.string(for: Key.refreshToken)
             if let refreshToken, !refreshToken.isEmpty {
                 try? await authenticator.revoke(token: refreshToken)
@@ -126,7 +140,7 @@ actor SkylightSessionManager {
         }
 
         let fingerprint = try await deviceFingerprint()
-        let authenticator = SkylightOAuthAuthenticator(deviceFingerprint: fingerprint)
+        let authenticator = SkylightOAuthAuthenticator(deviceFingerprint: fingerprint, transport: transport)
         let token = try await authenticator.login(email: email, password: password)
         try await persist(token)
 
@@ -156,6 +170,18 @@ actor SkylightSessionManager {
         )
     }
 
+    func beginWebSignIn() async throws -> SkylightWebSignIn {
+        throw SkylightOAuthError.webSignInFailed
+    }
+
+    func connect(
+        configuration: SkylightAccountConfiguration,
+        webSignIn: SkylightWebSignIn,
+        code: String
+    ) async throws -> SkylightAccountConnection {
+        throw SkylightOAuthError.webSignInFailed
+    }
+
     func client(
         configuration: SkylightAccountConfiguration,
         validateFrame: Bool = true
@@ -165,7 +191,7 @@ actor SkylightSessionManager {
            !accessToken.isEmpty,
            !refreshToken.isEmpty {
             let fingerprint = try await deviceFingerprint()
-            let authenticator = SkylightOAuthAuthenticator(deviceFingerprint: fingerprint)
+            let authenticator = SkylightOAuthAuthenticator(deviceFingerprint: fingerprint, transport: transport)
             let candidate = try makeClient(
                 configuration: configuration,
                 token: SkylightOAuthToken(
@@ -201,6 +227,7 @@ actor SkylightSessionManager {
         let baseURL = try Self.validatedBaseURL(configuration.baseURL)
 
         let authenticatedTransport = SkylightAuthenticatedTransport(
+            base: transport ?? SkylightURLSessionTransport(),
             accessToken: token.accessToken,
             refreshToken: token.refreshToken,
             tokenProvider: authenticator,

@@ -934,6 +934,57 @@ struct SyncStateIdentityTests {
         #expect(!store.isConnecting)
     }
 
+    @Test("An ended session shows Not connected and is reported once, not on every background sync")
+    @MainActor
+    func endedSessionIsReportedOnce() async throws {
+        let signedOutKey = "isSkylightSignedOut"
+        UserDefaults.standard.removeObject(forKey: signedOutKey)
+        defer { UserDefaults.standard.removeObject(forKey: signedOutKey) }
+        let directory = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let persistence = testConfigurationStore(rootURL: directory)
+        try persistence.saveConfiguration(.empty)
+        let store = AppStore(persistence: persistence, sessionManager: EndedSessionManager())
+        store.configuration.account.frameID = "frame-1"
+        store.skylightFrames = [SkylightResource(
+            id: "frame-1",
+            attributes: SkylightFrameAttributes(name: "Kitchen", timezone: nil, plus: nil)
+        )]
+        let earlierEntries = store.activity.count
+
+        await store.restoreAccountConnection()
+        await store.restoreAccountConnection()
+
+        #expect(!store.isSkylightConnected)
+        #expect(store.connectionError == SkylightSessionManagerError.signInRequired.localizedDescription)
+        #expect(store.activity.count == earlierEntries + 1)
+    }
+
+    @Test("No background sign-in runs while Skylight's page is open")
+    @MainActor
+    func webSignInExcludesBackgroundConnection() async throws {
+        let signedOutKey = "isSkylightSignedOut"
+        UserDefaults.standard.removeObject(forKey: signedOutKey)
+        defer { UserDefaults.standard.removeObject(forKey: signedOutKey) }
+        let directory = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let persistence = testConfigurationStore(rootURL: directory)
+        try persistence.saveConfiguration(.empty)
+        let sessions = EndedSessionManager()
+        let store = AppStore(persistence: persistence, sessionManager: sessions)
+
+        await store.beginWebSignIn()
+        let signIn = try #require(store.webSignIn)
+        await store.restoreAccountConnection()
+        #expect(await sessions.clientAttempts == 0)
+
+        store.cancelWebSignIn(signIn)
+        #expect(store.webSignIn == nil)
+        #expect(!store.isConnecting)
+    }
+
     @Test("A configuration load failure protects the original file and skips startup connection")
     @MainActor
     func configurationLoadFailureIsReadOnly() async throws {
@@ -1575,6 +1626,47 @@ private struct FrameHydrationTransport: SkylightTransport {
 private struct FailingDestinationTransport: SkylightTransport {
     func data(for request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         throw AppSessionTestError.offline
+    }
+}
+
+// Most stubs never sign in on the web.
+extension SkylightSessionManaging {
+    func beginWebSignIn() async throws -> SkylightWebSignIn {
+        throw AppSessionTestError.offline
+    }
+
+    func connect(
+        configuration: SkylightAccountConfiguration,
+        webSignIn: SkylightWebSignIn,
+        code: String
+    ) async throws -> SkylightAccountConnection {
+        throw AppSessionTestError.offline
+    }
+}
+
+private actor EndedSessionManager: SkylightSessionManaging {
+    private(set) var clientAttempts = 0
+
+    func storedEmail() async throws -> String? { nil }
+    func signOut() async throws {}
+    func saveCredentials(email: String, password: String) async throws {}
+
+    func beginWebSignIn() async throws -> SkylightWebSignIn {
+        try SkylightOAuthAuthenticator(deviceFingerprint: "device").makeWebSignIn()
+    }
+
+    func connect(
+        configuration: SkylightAccountConfiguration
+    ) async throws -> SkylightAccountConnection {
+        throw AppSessionTestError.offline
+    }
+
+    func client(
+        configuration: SkylightAccountConfiguration,
+        validateFrame: Bool
+    ) async throws -> SkylightAPIClient {
+        clientAttempts += 1
+        throw SkylightSessionManagerError.signInRequired
     }
 }
 

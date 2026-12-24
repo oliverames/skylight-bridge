@@ -208,6 +208,7 @@ final class AppStore {
     var notesAccessDenied = false
     var isConnecting = false
     var connectionError: String?
+    private(set) var webSignIn: SkylightWebSignIn?
     var isRefreshingSources = false
     var isSyncing = false
     var isSettingUpChoreLists = false
@@ -947,6 +948,9 @@ final class AppStore {
             recordSourceError(error, area: .account)
         }
     }
+
+    func beginWebSignIn() async {}
+    func cancelWebSignIn(_ signIn: SkylightWebSignIn) {}
 
     // MARK: - Onboarding and donation reminders
 

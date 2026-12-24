@@ -22,7 +22,7 @@ struct SkylightSessionManagerTests {
         #expect(state["oauth-access-token"] == nil)
         #expect(state["oauth-refresh-token"] == nil)
         #expect(await store.deletedAccounts.sorted() == [
-            "email", "oauth-access-token", "oauth-refresh-token", "password"
+            "email", "oauth-access-token", "oauth-refresh-token", "password", "sign-in-required"
         ])
     }
 
@@ -46,8 +46,190 @@ struct SkylightSessionManagerTests {
 
         let deleted = await store.deletedAccounts
         let state = await store.state
-        #expect(deleted == ["email", "oauth-access-token", "oauth-refresh-token"])
+        #expect(deleted == ["email", "oauth-access-token", "oauth-refresh-token", "sign-in-required"])
         #expect(state["password"] == "secret")
+    }
+
+    @Test("A web sign-in stores its session without the old account's email, password or tokens")
+    func webSignInReplacesOldAccount() async throws {
+        let store = CredentialStoreStub()
+        await store.seed(
+            email: "old@example.com", password: "old-password",
+            accessToken: "old-access", refreshToken: "old-refresh"
+        )
+        let transport = SkylightRouteTransport()
+        let manager = SkylightSessionManager(credentials: store, transport: transport)
+
+        let signIn = try await manager.beginWebSignIn()
+        let connection = try await manager.connect(
+            configuration: SkylightAccountConfiguration(), webSignIn: signIn, code: "web-code"
+        )
+
+        #expect(connection.selectedFrameID == "frame-1")
+        let state = await store.state
+        #expect(state["email"] == nil)
+        #expect(state["password"] == nil)
+        #expect(state["oauth-access-token"] == "new-access")
+        #expect(state["oauth-refresh-token"] == "new-refresh")
+        let exchange = await transport.bodies(for: "/oauth/token")
+        #expect(exchange.count == 1)
+        #expect(exchange.first?.contains("code=web-code") == true)
+        #expect(exchange.first?.contains("code_verifier=\(signIn.pkce.verifier)") == true)
+        #expect(await transport.count(of: "/auth/session") == 0)
+    }
+
+    @Test("An ended web session asks for a new sign-in and never submits the password form")
+    func endedWebSessionRequiresSignIn() async throws {
+        let store = CredentialStoreStub()
+        await store.seed(email: "", password: "", accessToken: "old-access", refreshToken: "old-refresh")
+        let transport = SkylightRouteTransport()
+        await transport.rejectRefresh()
+        let manager = SkylightSessionManager(credentials: store, transport: transport)
+
+        await #expect {
+            _ = try await manager.client(configuration: SkylightAccountConfiguration())
+        } throws: { error in
+            if case .signInRequired = error as? SkylightSessionManagerError { return true }
+            return false
+        }
+        #expect(await transport.count(of: "/auth/session") == 0)
+    }
+
+    @Test("A web session keeps its tokens through a network error and saves rotated ones")
+    func webSessionSurvivesNetworkErrorAndRotation() async throws {
+        let store = CredentialStoreStub()
+        await store.seed(email: "", password: "", accessToken: "old-access", refreshToken: "old-refresh")
+        let transport = SkylightRouteTransport()
+        let manager = SkylightSessionManager(credentials: store, transport: transport)
+
+        await transport.setOffline(true)
+        await #expect(throws: URLError.self) {
+            _ = try await manager.client(configuration: SkylightAccountConfiguration())
+        }
+        #expect(await store.state["oauth-refresh-token"] == "old-refresh")
+
+        await transport.setOffline(false)
+        _ = try await manager.client(configuration: SkylightAccountConfiguration())
+        #expect(await store.state["oauth-access-token"] == "new-access")
+        #expect(await store.state["oauth-refresh-token"] == "new-refresh")
+    }
+
+    @Test("A password account signs in again by itself when its session ends")
+    func passwordAccountStillReconnects() async throws {
+        let store = CredentialStoreStub()
+        await store.seed(
+            email: "person@example.com", password: "secret",
+            accessToken: "old-access", refreshToken: "old-refresh"
+        )
+        let transport = SkylightRouteTransport()
+        await transport.rejectRefresh()
+        let manager = SkylightSessionManager(credentials: store, transport: transport)
+
+        _ = try await manager.client(configuration: SkylightAccountConfiguration())
+
+        #expect(await transport.count(of: "/auth/session") == 1)
+        #expect(await store.state["oauth-refresh-token"] == "new-refresh")
+    }
+
+    @Test("Background sync submits the saved password once when Skylight wants a code")
+    func challengeStopsAutomaticSignIn() async throws {
+        let store = CredentialStoreStub()
+        await store.seed(
+            email: "person@example.com", password: "secret",
+            accessToken: "old-access", refreshToken: "old-refresh"
+        )
+        let transport = SkylightRouteTransport()
+        await transport.rejectRefresh()
+        await transport.setSessionLocation("https://app.ourskylight.com/auth/mfa/new")
+        let manager = SkylightSessionManager(credentials: store, transport: transport)
+
+        for _ in 0..<3 {
+            _ = try? await manager.client(configuration: SkylightAccountConfiguration())
+        }
+        #expect(await transport.count(of: "/auth/session") == 1)
+
+        // A person entering the password again is a fresh attempt.
+        await transport.setSessionLocation("https://app.ourskylight.com/home")
+        try await manager.saveCredentials(email: "person@example.com", password: "secret")
+        _ = try await manager.client(configuration: SkylightAccountConfiguration())
+        #expect(await transport.count(of: "/auth/session") == 2)
+    }
+
+    @Test("Entering a password after a web sign-in drops the web session's tokens")
+    func passwordAfterWebSignInClearsTokens() async throws {
+        let store = CredentialStoreStub()
+        await store.seed(email: "", password: "", accessToken: "web-access", refreshToken: "web-refresh")
+        let manager = SkylightSessionManager(credentials: store, transport: SkylightRouteTransport())
+
+        try await manager.saveCredentials(email: "other@example.com", password: "secret")
+
+        #expect(await store.state["oauth-access-token"] == nil)
+        #expect(await store.state["oauth-refresh-token"] == nil)
+    }
+}
+
+/// Answers by path like Skylight: old tokens get 401, a refresh or code exchange returns new ones.
+private actor SkylightRouteTransport: SkylightTransport {
+    private var requests: [URLRequest] = []
+    private var refreshRejected = false
+    private var offline = false
+    private var sessionLocation = "https://app.ourskylight.com/home"
+
+    func rejectRefresh() { refreshRejected = true }
+    func setOffline(_ value: Bool) { offline = value }
+    func setSessionLocation(_ value: String) { sessionLocation = value }
+
+    func count(of path: String) -> Int {
+        requests.filter { $0.url?.path == path }.count
+    }
+
+    func bodies(for path: String) -> [String] {
+        requests.filter { $0.url?.path == path }
+            .map { String(decoding: $0.httpBody ?? Data(), as: UTF8.self) }
+    }
+
+    func data(for request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        if offline { throw URLError(.notConnectedToInternet) }
+        requests.append(request)
+        let body = String(decoding: request.httpBody ?? Data(), as: UTF8.self)
+        switch request.url?.path {
+        case "/auth/session/new":
+            return response(request, 200, #"<input name="authenticity_token" value="csrf">"#)
+        case "/auth/session":
+            return response(request, 302, location: sessionLocation)
+        case "/oauth/authorize":
+            let signedIn = sessionLocation.hasSuffix("/home")
+            return response(request, 302, location: signedIn
+                ? "https://ourskylight.com/welcome?code=password-code"
+                : "https://app.ourskylight.com/auth/session/new")
+        case "/oauth/token":
+            if refreshRejected, body.contains("grant_type=refresh_token") {
+                return response(request, 400, #"{"error":"invalid_grant"}"#)
+            }
+            return response(
+                request, 200,
+                #"{"access_token":"new-access","refresh_token":"new-refresh","expires_in":3600,"token_type":"Bearer"}"#
+            )
+        case "/api/frames":
+            guard request.value(forHTTPHeaderField: "Authorization") == "Bearer new-access" else {
+                return response(request, 401)
+            }
+            return response(
+                request, 200,
+                #"{"data":[{"id":"frame-1","type":"frame","attributes":{"name":"Kitchen"}}]}"#
+            )
+        default:
+            return response(request, 200, #"{"data":[]}"#)
+        }
+    }
+
+    private func response(
+        _ request: URLRequest, _ status: Int, _ body: String = "", location: String? = nil
+    ) -> (Data, HTTPURLResponse) {
+        (Data(body.utf8), HTTPURLResponse(
+            url: request.url!, statusCode: status, httpVersion: nil,
+            headerFields: location.map { ["Location": $0] }
+        )!)
     }
 }
 

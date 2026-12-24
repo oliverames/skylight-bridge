@@ -60,6 +60,10 @@ actor SkylightOAuthAuthenticator: SkylightOAuthTokenProvider {
         ])
     }
 
+    nonisolated func makeWebSignIn() throws -> SkylightWebSignIn {
+        SkylightWebSignIn(authorizeURL: authorizeURL, state: "", pkce: try PKCEChallenge())
+    }
+
     func revoke(token: String) async throws {
         var request = browserRequest(url: revokeURL, method: "POST")
         request.httpBody = formData([
@@ -274,7 +278,7 @@ actor SkylightOAuthAuthenticator: SkylightOAuthTokenProvider {
     }
 }
 
-private struct PKCEChallenge {
+struct PKCEChallenge {
     let verifier: String
     let challenge: String
 

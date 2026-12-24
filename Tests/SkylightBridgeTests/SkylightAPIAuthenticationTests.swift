@@ -33,6 +33,54 @@ struct SkylightAPIAuthenticationTests {
         #expect(await transport.requests.count == 3)
     }
 
+    @Test("A two-step challenge is not reported as a wrong password", arguments: [
+        SkylightStubResponse(statusCode: 302, headers: ["Location": "https://app.ourskylight.com/auth/mfa/new"]),
+        SkylightStubResponse(statusCode: 302, headers: ["Location": "/auth/two-step-verification"]),
+        SkylightStubResponse(statusCode: 200, body: #"<input name="x" autocomplete="one-time-code">"#),
+        SkylightStubResponse(statusCode: 422, body: "<label>Verification Code</label>")
+    ])
+    private func detectsVerificationChallenge(challenge: SkylightStubResponse) async throws {
+        let transport = SkylightSequenceTransport(responses: [
+            .init(statusCode: 200, body: #"<input name="authenticity_token" value="csrf">"#),
+            challenge,
+            .init(statusCode: 302, headers: ["Location": "https://app.ourskylight.com/auth/session/new"])
+        ])
+        let authenticator = SkylightOAuthAuthenticator(deviceFingerprint: "device", transport: transport)
+
+        await #expect(throws: SkylightOAuthError.verificationRequired) {
+            _ = try await authenticator.login(email: "person@example.com", password: "password")
+        }
+        #expect(await transport.requests.count == 2)
+    }
+
+    @Test("Only a sign-in form that bounces straight back counts as a rejected password")
+    func separatesRejectedPasswordFromUnfinishedSignIn() async throws {
+        let form = SkylightStubResponse(statusCode: 200, body: #"<input name="authenticity_token" value="csrf">"#)
+        let signInPage = SkylightStubResponse(
+            statusCode: 302,
+            headers: ["Location": "https://app.ourskylight.com/auth/session/new"]
+        )
+        let rejected = SkylightOAuthAuthenticator(
+            deviceFingerprint: "device",
+            transport: SkylightSequenceTransport(responses: [form, signInPage])
+        )
+        await #expect(throws: SkylightOAuthError.loginRejected) {
+            _ = try await rejected.login(email: "person@example.com", password: "password")
+        }
+
+        let unfinished = SkylightOAuthAuthenticator(
+            deviceFingerprint: "device",
+            transport: SkylightSequenceTransport(responses: [
+                form,
+                .init(statusCode: 302, headers: ["Location": "https://app.ourskylight.com/somewhere"]),
+                signInPage
+            ])
+        )
+        await #expect(throws: SkylightOAuthError.signInIncomplete) {
+            _ = try await unfinished.login(email: "person@example.com", password: "password")
+        }
+    }
+
     @Test("Runtime API base URL is restricted to the canonical HTTPS host")
     func validatesRuntimeAPIBaseURL() throws {
         let accepted = try SkylightSessionManager.validatedBaseURL("https://app.ourskylight.com/api/")

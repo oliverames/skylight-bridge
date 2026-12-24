@@ -92,6 +92,9 @@ enum SkylightOAuthError: Error, Equatable, Sendable {
     case authorizationFailed(statusCode: Int, reason: AuthorizationFailureReason)
     case invalidFormResponse(statusCode: Int, body: String)
     case pkceGenerationFailed(OSStatus)
+    case verificationRequired
+    case signInIncomplete
+    case webSignInFailed
 
     enum AuthorizationFailureReason: String, Sendable {
         case expectedRedirect = "expected a redirect"
@@ -196,6 +199,8 @@ extension SkylightOAuthError: LocalizedError {
             "Skylight sign-in returned HTTP \(statusCode)."
         case let .pkceGenerationFailed(status):
             "Could not generate the secure values Skylight sign-in requires (status \(status))."
+        case .verificationRequired, .signInIncomplete, .webSignInFailed:
+            nil
         }
     }
 }
