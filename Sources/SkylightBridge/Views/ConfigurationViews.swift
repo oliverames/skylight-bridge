@@ -81,7 +81,7 @@ struct AccountView: View {
                 SectionHeader(
                     title: "Sign in to Skylight",
                     subtitle: store.isSkylightConnected
-                        ? "You are connected. Enter your password to reconnect or switch accounts."
+                        ? "You are connected. To reconnect or switch accounts, enter an email and password or sign in on Skylight’s page."
                         : "Enter your Skylight email and password to connect. If the account uses two-step verification, sign in on Skylight’s page."
                 )
             } footer: {

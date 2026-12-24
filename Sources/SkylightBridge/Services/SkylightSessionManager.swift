@@ -122,30 +122,30 @@ actor SkylightSessionManager {
         email: String,
         password: String
     ) async throws -> SkylightAccountConnection {
-        try await saveCredentials(email: email, password: password)
-        return try await connect(configuration: configuration)
-    }
-
-    private func saveCredentials(email: String, password: String) async throws {
-        let storedEmail = try await credentials.string(for: Key.email)
-        if Self.shouldInvalidateTokens(storedEmail: storedEmail, replacementEmail: email) {
-            try await credentials.delete(for: Key.accessToken)
-            try await credentials.delete(for: Key.refreshToken)
+        let authenticator = try await makeAuthenticator()
+        let token: SkylightOAuthToken
+        do {
+            token = try await authenticator.login(email: email, password: password)
+        } catch {
+            // A failed attempt must not replace a session that may still work.
+            if try await credentials.string(for: Key.refreshToken) == nil {
+                try await credentials.save(email, for: Key.email)
+                try await credentials.save(password, for: Key.password)
+                if Self.needsUserSignIn(error) {
+                    try await credentials.save("1", for: Key.signInRequired)
+                } else {
+                    try await credentials.delete(for: Key.signInRequired)
+                }
+            }
+            throw error
+        }
+        // These may belong to another account.
+        for key in [Key.accessToken, Key.refreshToken, Key.signInRequired] {
+            try await credentials.delete(for: key)
         }
         try await credentials.save(email, for: Key.email)
         try await credentials.save(password, for: Key.password)
-        try await credentials.delete(for: Key.signInRequired)
-    }
-
-    nonisolated static func shouldInvalidateTokens(
-        storedEmail: String?,
-        replacementEmail: String
-    ) -> Bool {
-        // Tokens from a web sign-in have no stored email, so they may belong to another account.
-        guard let storedEmail else { return true }
-        let normalizedStored = storedEmail.trimmed.lowercased()
-        let normalizedReplacement = replacementEmail.trimmed.lowercased()
-        return normalizedStored != normalizedReplacement
+        return try await openConnection(configuration: configuration, token: token, authenticator: authenticator)
     }
 
     private func connect(configuration: SkylightAccountConfiguration) async throws -> SkylightAccountConnection {
@@ -254,7 +254,10 @@ actor SkylightSessionManager {
         }
         let signInRequired = try await credentials.string(for: Key.signInRequired) != nil
         let password = try await credentials.string(for: Key.password) ?? ""
-        if signInRequired || (hadSession && password.isEmpty) {
+        if signInRequired {
+            throw SkylightSessionManagerError.webSignInNeeded
+        }
+        if hadSession, password.isEmpty {
             throw SkylightSessionManagerError.signInRequired
         }
         let connection = try await connect(configuration: configuration)
@@ -308,8 +311,10 @@ actor SkylightSessionManager {
     }
 
     nonisolated static func needsUserSignIn(_ error: any Error) -> Bool {
-        if case .signInRequired = error as? SkylightSessionManagerError { return true }
-        return (error as? SkylightOAuthError)?.needsUserSignIn ?? false
+        switch error as? SkylightSessionManagerError {
+        case .signInRequired, .webSignInNeeded: true
+        default: (error as? SkylightOAuthError)?.needsUserSignIn ?? false
+        }
     }
 
     nonisolated static func isAuthenticationFailure(_ error: any Error) -> Bool {

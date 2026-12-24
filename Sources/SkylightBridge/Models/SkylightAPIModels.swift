@@ -103,7 +103,7 @@ enum SkylightOAuthError: Error, Equatable, Sendable {
             true
         case let .authorizationFailed(statusCode, _):
             // Sign-in answered with a page this app does not know, which may be a code request.
-            (200..<400).contains(statusCode)
+            (200..<400).contains(statusCode) || statusCode == 401 || statusCode == 403
         default:
             false
         }

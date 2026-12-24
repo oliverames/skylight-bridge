@@ -123,10 +123,11 @@ actor SkylightOAuthAuthenticator: SkylightOAuthTokenProvider {
             throw SkylightOAuthError.verificationRequired
         }
         // These do not say whether the password or something else was refused.
-        if response.statusCode == 401 || response.statusCode == 422 {
+        if [401, 403, 422].contains(response.statusCode) {
             throw SkylightOAuthError.signInIncomplete
         }
-        guard response.statusCode == 200 || response.statusCode == 302 else {
+        // After any other redirect, the authorize step shows whether the session is signed in.
+        guard response.statusCode == 200 || (300..<400).contains(response.statusCode) else {
             throw SkylightOAuthError.invalidFormResponse(
                 statusCode: response.statusCode,
                 body: String(data: data, encoding: .utf8) ?? ""

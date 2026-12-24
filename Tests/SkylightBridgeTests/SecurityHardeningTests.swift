@@ -22,18 +22,6 @@ struct SecurityHardeningTests {
         #expect(entitlements["com.apple.security.automation.apple-events"] as? Bool == true)
     }
 
-    @Test("Changing the account email invalidates the previous OAuth session")
-    func accountSwitchInvalidatesTokens() {
-        #expect(SkylightSessionManager.shouldInvalidateTokens(
-            storedEmail: "first@example.com",
-            replacementEmail: "second@example.com"
-        ))
-        #expect(!SkylightSessionManager.shouldInvalidateTokens(
-            storedEmail: " Person@Example.com ",
-            replacementEmail: "person@example.com"
-        ))
-    }
-
     @Test("Photo uploads require a public HTTPS object-storage destination")
     func validatesPhotoUploadDestinations() throws {
         let accepted = try SkylightAPIClient.validatedUploadURL(
