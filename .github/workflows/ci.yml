@@ -10,21 +10,16 @@ permissions:
   contents: read
 
 jobs:
-  build-and-test:
-    # xcode-27 is GitHub's newest macOS image (macOS 27); macos-latest is still macOS 26.
-    runs-on: xcode-27
+  # Documentation changes are checked here and don't need a Mac.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      docs_only: ${{ steps.changes.outputs.docs_only }}
 
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-
-      - name: Use the newest Xcode on the runner
-        run: |
-          xcode="$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
-          echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
-          sw_vers
-          DEVELOPER_DIR="$xcode/Contents/Developer" xcodebuild -version
 
       - name: Classify changes
         id: changes
@@ -42,8 +37,23 @@ jobs:
           HEAD_SHA: ${{ github.sha }}
         run: python3 script/validate_documentation.py validate
 
+  build-and-test:
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
+    # xcode-27 is GitHub's newest macOS image (macOS 27); macos-latest is still macOS 26.
+    runs-on: xcode-27
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Use the newest Xcode on the runner
+        run: |
+          xcode="$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+          echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
+          sw_vers
+          DEVELOPER_DIR="$xcode/Contents/Developer" xcodebuild -version
+
       - name: Configure private package access
-        if: success() && steps.changes.outputs.docs_only != 'true'
         env:
           DEPLOY_KEY: ${{ secrets.SKYLIGHT_IOS_DEPLOY_KEY }}
         run: |
@@ -58,9 +68,7 @@ jobs:
           echo "GIT_SSH_COMMAND=ssh -i ${key_path} -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=${known_hosts_path}" >> "${GITHUB_ENV}"
 
       - name: Build
-        if: success() && steps.changes.outputs.docs_only != 'true'
         run: swift build
 
       - name: Test
-        if: success() && steps.changes.outputs.docs_only != 'true'
         run: ./script/run_tests.sh
