@@ -9,10 +9,16 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  # Pull requests cancel their replaced runs. Runs on main are never cancelled, because each checks only what its own push changed.
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   # Documentation changes are checked here and don't need a Mac.
   changes:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       docs_only: ${{ steps.changes.outputs.docs_only }}
 
@@ -42,6 +48,7 @@ jobs:
     if: needs.changes.outputs.docs_only != 'true'
     # xcode-27 is GitHub's newest macOS image (macOS 27); macos-latest is still macOS 26.
     runs-on: xcode-27
+    timeout-minutes: 30
 
     steps:
       - uses: actions/checkout@v7
