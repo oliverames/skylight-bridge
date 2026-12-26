@@ -120,7 +120,7 @@ This is a Mac-only, optional support prompt. It uses the local sync total to sho
 
 ## iOS companion
 
-The [iOS companion repository](https://github.com/oliverames/skylight-bridge-ios) implements shared preferences and selected individual-photo mappings for iPhone, with private CloudKit reconciliation between the phone and Mac.
+The iOS companion, which lives in a separate private repository, implements shared preferences and selected individual-photo mappings for iPhone, with private CloudKit reconciliation between the phone and Mac.
 
 The Mac remains the Skylight authentication and synchronization engine. The iOS app does not implement Apple Notes folder access. The companion has its own source and release process.
 
@@ -172,7 +172,7 @@ No. Skylight Bridge is an independent project by Oliver Ames. Skylight does not 
 
 ### Does it work on iPhone?
 
-The native iOS companion has its own source and release process. Check that project for its supported iPhone version.
+There's a native [iOS companion](#ios-companion) in development, with its own source and release process.
 
 ### Can I sync Google Calendar through Skylight Bridge?
 
